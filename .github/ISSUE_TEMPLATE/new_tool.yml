@@ -1,0 +1,33 @@
+name: New Tool Request
+description: Propose a new client-side developer utility for DevNook.
+labels: ["new tool"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Tool name
+      placeholder: e.g. GraphQL Formatter
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Format & convert
+        - Encode & inspect
+        - Test & compare
+        - Generate
+        - Calculators
+        - Text
+        - Design
+        - Files & assets
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What does it do?
+      description: Include a small sample input and expected output. Confirm it can run 100% locally in the browser with no backend or external API.
+    validations:
+      required: true

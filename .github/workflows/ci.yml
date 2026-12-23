@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, Build & Privacy Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Verify privacy invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 1. localStorage must only appear in src/app/store.ts
+          LS_MATCHES="$(grep -rn 'localStorage' src | grep -v '^src/app/store\.ts:' || true)"
+          if [[ -n "$LS_MATCHES" ]]; then
+            echo "ERROR: localStorage used outside src/app/store.ts:"
+            echo "$LS_MATCHES"
+            exit 1
+          fi
+
+          # 2. Tool and file modules must never mutate location.hash
+          if grep -rnE 'location\.hash\s*=' src/tools src/files; then
+            echo "ERROR: Tool modules must not write to location.hash"
+            exit 1
+          fi
+
+          # 3. No unsafe HTML/JS execution sinks in src/ (ignoring comments)
+          SINK_MATCHES="$(grep -rnE 'innerHTML|outerHTML|insertAdjacentHTML|\beval\(|new Function' src | grep -vE ':\s*(\*|//)' || true)"
+          if [[ -n "$SINK_MATCHES" ]]; then
+            echo "ERROR: Unsafe DOM/eval sink detected:"
+            echo "$SINK_MATCHES"
+            exit 1
+          fi
+
+          echo "All privacy invariants passed."
+
+      - name: Check npm audit (high/critical)
+        run: npm audit --audit-level=high

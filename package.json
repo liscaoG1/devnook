@@ -1,0 +1,76 @@
+{
+  "name": "devnook",
+  "private": true,
+  "version": "1.0.0",
+  "description": "159 fast, private developer tools that run 100% in your browser. Zero uploads, zero accounts, zero analytics — works offline as a PWA.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://liscaoG1.github.io/devnook/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liscaoG1/devnook.git"
+  },
+  "bugs": {
+    "url": "https://github.com/liscaoG1/devnook/issues"
+  },
+  "keywords": [
+    "developer-tools",
+    "dev-tools",
+    "toolbox",
+    "privacy-first",
+    "local-first",
+    "offline-first",
+    "pwa",
+    "client-side",
+    "json-formatter",
+    "jwt",
+    "regex",
+    "diff",
+    "typescript",
+    "vite"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.3",
+    "@types/qrcode": "^1.5.6",
+    "@types/turndown": "^5.0.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@lezer/highlight": "^1.2.5",
+    "exifr": "^7.1.3",
+    "fflate": "^0.8.4",
+    "marked": "^18.4.1",
+    "papaparse": "^5.7.2",
+    "qrcode": "^1.5.4",
+    "smol-toml": "^1.9.1",
+    "sql-formatter": "^15.10.0",
+    "turndown": "^7.2.5",
+    "yaml": "^2.9.1"
+  }
+}

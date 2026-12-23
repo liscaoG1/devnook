@@ -1,0 +1,16 @@
+name: Feature Request
+description: Suggest a workbench UX improvement or enhancement to an existing tool.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to improve?
+      description: Describe the problem you're hitting and the improvement you'd like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or examples
+      description: Optional notes, screenshots, or references.
