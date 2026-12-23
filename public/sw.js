@@ -14,7 +14,7 @@
  *
  * Bump CACHE_NAME when changing the shell/manifest so old entries are purged.
  */
-const CACHE_NAME = 'devnook-v3';
+const CACHE_NAME = 'devnook-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -74,7 +74,10 @@ self.addEventListener('install', (event) => {
                       const fontUrl = new URL(fontMatch[1], url);
                       if (
                         fontUrl.origin === self.location.origin &&
-                        /\.(?:woff2|ttf)$/.test(fontUrl.pathname)
+                        /\.(?:woff2|ttf)$/.test(fontUrl.pathname) &&
+                        !/(?:cyrillic|greek|vietnamese|latin-ext)/i.test(
+                          fontUrl.pathname,
+                        )
                       ) {
                         fonts.add(fontUrl.href);
                       }

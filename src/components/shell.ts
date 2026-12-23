@@ -76,11 +76,17 @@ export function decodeUploadText(
 }
 
 export function countStats(input: string): { chars: number; lines: number } {
-  return {
-    chars: input.length,
-    lines: input === '' ? 0 : input.split('\n').length,
-  };
+  if (input === '') return { chars: 0, lines: 0 };
+  let lines = 1;
+  for (let i = 0; i < input.length; i += 1) {
+    if (input.charCodeAt(i) === 10) lines += 1;
+  }
+  return { chars: input.length, lines };
 }
+
+/** Input length threshold above which live transforms are debounced. */
+export const LARGE_INPUT_DEBOUNCE_THRESHOLD = 20_000;
+export const LARGE_INPUT_DEBOUNCE_MS = 150;
 
 export function formatError(error: {
   message: string;
@@ -147,6 +153,29 @@ export function createToolShell(
   let destroyed = false;
   let runSeq = 0;
   let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
+  let inputDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function cancelPendingInputRun(): void {
+    if (inputDebounceTimer !== undefined) {
+      clearTimeout(inputDebounceTimer);
+      inputDebounceTimer = undefined;
+    }
+  }
+
+  function scheduleInputRun(): void {
+    cancelPendingInputRun();
+    updateCounts();
+    const combinedLength =
+      primary.textarea.value.length + (secondary?.textarea.value.length ?? 0);
+    if (combinedLength <= LARGE_INPUT_DEBOUNCE_THRESHOLD) {
+      void run();
+      return;
+    }
+    inputDebounceTimer = setTimeout(() => {
+      inputDebounceTimer = undefined;
+      if (!destroyed) void run();
+    }, LARGE_INPUT_DEBOUNCE_MS);
+  }
 
   const optionsState: ToolOptions = defaultOptions(tool);
 
@@ -447,8 +476,7 @@ export function createToolShell(
       false,
       labelText,
       () => {
-        updateCounts();
-        void run();
+        scheduleInputRun();
       },
     );
   }
@@ -872,6 +900,7 @@ export function createToolShell(
   sampleButton.addEventListener(
     'click',
     () => {
+      cancelPendingInputRun();
       primary.textarea.value = tool.sample;
       if (secondary) secondary.textarea.value = tool.secondarySample ?? '';
       updateCounts();
@@ -932,6 +961,7 @@ export function createToolShell(
   clearButton.addEventListener(
     'click',
     () => {
+      cancelPendingInputRun();
       runSeq += 1; // invalidate any in-flight transform
       primary.textarea.value = '';
       if (secondary) secondary.textarea.value = '';
@@ -945,12 +975,20 @@ export function createToolShell(
     { signal },
   );
 
-  runButton.addEventListener('click', () => void run(), { signal });
+  runButton.addEventListener(
+    'click',
+    () => {
+      cancelPendingInputRun();
+      void run();
+    },
+    { signal },
+  );
 
   if (secondary && swapButton) {
     swapButton.addEventListener(
       'click',
       () => {
+        cancelPendingInputRun();
         const first = primary.textarea.value;
         primary.textarea.value = secondary.textarea.value;
         secondary.textarea.value = first;
@@ -963,24 +1001,10 @@ export function createToolShell(
 
   // --- input events -------------------------------------------------------------------
 
-  primary.textarea.addEventListener(
-    'input',
-    () => {
-      updateCounts();
-      void run();
-    },
-    { signal },
-  );
+  primary.textarea.addEventListener('input', scheduleInputRun, { signal });
 
   if (secondary) {
-    secondary.textarea.addEventListener(
-      'input',
-      () => {
-        updateCounts();
-        void run();
-      },
-      { signal },
-    );
+    secondary.textarea.addEventListener('input', scheduleInputRun, { signal });
   }
 
   // --- copy / download ------------------------------------------------------------------
@@ -1195,6 +1219,7 @@ export function createToolShell(
   return {
     setInput(text: string): void {
       if (destroyed) return;
+      cancelPendingInputRun();
       primary.textarea.value = text;
       updateCounts();
       void run();
@@ -1202,6 +1227,7 @@ export function createToolShell(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      cancelPendingInputRun();
       runSeq += 1;
       abort.abort();
       primary.destroy();
