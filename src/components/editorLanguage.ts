@@ -13,7 +13,7 @@ export interface PaneLanguages {
   output: EditorLanguage | null;
 }
 
-const TOOL_LANGUAGES: Record<string, Partial<PaneLanguages>> = {
+export const TOOL_LANGUAGES: Record<string, Partial<PaneLanguages>> = {
   'json-formatter': { input: 'json', output: 'json' },
   'json-flatten': { input: 'json', output: 'json' },
   'json-escape': { input: 'json', output: 'json' },
@@ -23,8 +23,7 @@ const TOOL_LANGUAGES: Record<string, Partial<PaneLanguages>> = {
   'json-to-typescript': { input: 'json', output: 'javascript' },
   'json-to-sql': { input: 'json', output: 'sql' },
   'csv-to-sql': { output: 'sql' },
-  'csv-to-json': { output: 'json' },
-  'yaml-to-json': { input: 'yaml', output: 'json' },
+  'csv-json': { output: 'json' },
   'yaml-json': { input: 'yaml', output: 'json' },
   'toml-json': { output: 'json' },
   'ini-json': { output: 'json' },
@@ -47,8 +46,8 @@ const TOOL_LANGUAGES: Record<string, Partial<PaneLanguages>> = {
   'svg-optimizer': { input: 'xml', output: 'xml' },
   'jwt-inspector': { output: 'json' },
   'url-parser': { output: 'json' },
-  'user-agent-inspector': { output: 'json' },
-  'http-request-generator': { output: 'javascript' },
+  'user-agent': { output: 'json' },
+  'http-code-generator': { output: 'javascript' },
   'curl-converter': { output: 'javascript' },
   'mock-data-generator': { output: 'json' },
 };
