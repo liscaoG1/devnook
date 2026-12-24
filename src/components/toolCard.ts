@@ -1,6 +1,7 @@
 import { getCategoryMeta, type CategoryGroup } from '../app/categories';
 import type { RegistryEntry } from '../app/registry';
 import { createIcon } from './icons';
+import { getToolIcon } from './toolIcons';
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -46,7 +47,7 @@ export function createToolCard(
   link.href = `#/${entry.id}`;
 
   const iconTile = element('span', `jk-card-icon cat-${meta.slug}`);
-  iconTile.append(createIcon(meta.icon, 18));
+  iconTile.append(createIcon(getToolIcon(entry), 18));
 
   const text = element('span', 'jk-card-text');
   text.append(

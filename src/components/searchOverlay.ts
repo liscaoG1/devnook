@@ -2,6 +2,7 @@ import { getCategoryMeta } from '../app/categories';
 import { TOOLS, type RegistryEntry } from '../app/registry';
 import { searchTools } from '../app/search';
 import { createIcon } from './icons';
+import { getToolIcon } from './toolIcons';
 
 export interface SearchOverlay {
   open(): void;
@@ -307,7 +308,7 @@ export function createSearchOverlay(handlers: {
       const tile = document.createElement('span');
       tile.className = `jk-category-tile jk-cat-tile cat-${meta.slug}`;
       tile.setAttribute('aria-hidden', 'true');
-      tile.appendChild(createIcon(meta.icon, 16));
+      tile.appendChild(createIcon(getToolIcon(entry), 16));
 
       const name = document.createElement('span');
       name.className = 'jk-search-result-name';

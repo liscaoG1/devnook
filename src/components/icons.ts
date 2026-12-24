@@ -33,7 +33,29 @@ export type IconName =
   | 'file'
   | 'zip'
   | 'table'
-  | 'code';
+  | 'code'
+  | 'database'
+  | 'lock'
+  | 'link'
+  | 'globe'
+  | 'terminal'
+  | 'hash'
+  | 'qr'
+  | 'git-branch'
+  | 'diff'
+  | 'sliders'
+  | 'calendar'
+  | 'bar-chart'
+  | 'eye'
+  | 'wand'
+  | 'fingerprint'
+  | 'dice'
+  | 'scissors'
+  | 'layers'
+  | 'minimize'
+  | 'maximize'
+  | 'book'
+  | 'ruler';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -141,6 +163,115 @@ const ICON_PATHS: Record<IconName, readonly string[]> = {
   zip: ['M3 6h18v4H3z', 'M5 10v10h14V10', 'M10 14h4'],
   table: ['M4 5h16v14H4z', 'M4 10h16', 'M4 15h16', 'M10 5v14'],
   code: ['m9 8-4 4 4 4', 'm15 8 4 4-4 4', 'M13 5l-2 14'],
+  database: [
+    'M5 6c0 1.7 3.1 3 7 3s7-1.3 7-3-3.1-3-7-3-7 1.3-7 3z',
+    'M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6',
+    'M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6',
+  ],
+  lock: [
+    'M5 11h14v9H5z',
+    'M8 11V7a4 4 0 0 1 8 0v4',
+    'M12 15v2',
+  ],
+  link: [
+    'M10 13a5 5 0 0 0 7.5.5l2.5-2.5a5 5 0 0 0-7.1-7.1L11.5 5.3',
+    'M14 11a5 5 0 0 0-7.5-.5L4 13a5 5 0 0 0 7.1 7.1l1.4-1.4',
+  ],
+  globe: [
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+    'M3.5 9h17',
+    'M3.5 15h17',
+    'M12 3a13 13 0 0 1 0 18',
+    'M12 3a13 13 0 0 0 0 18',
+  ],
+  terminal: ['m4 17 6-6-6-6', 'M12 19h8'],
+  hash: ['M4 9h16', 'M4 15h16', 'M10 3 8 21', 'M16 3l-2 18'],
+  qr: [
+    'M4 4h6v6H4z',
+    'M14 4h6v6h-6z',
+    'M4 14h6v6H4z',
+    'M14 14h3v3h-3z',
+    'M17 17h3v3h-3z',
+    'M14 20h1',
+    'M20 14v1',
+  ],
+  'git-branch': [
+    'M6 3v12',
+    'M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'M18 9a9 9 0 0 1-9 9',
+  ],
+  diff: ['M6 5v6', 'M3 8h6', 'M3 16h6', 'M15 5v14', 'M12 12h6'],
+  sliders: [
+    'M4 7h16',
+    'M4 17h16',
+    'M9 4v6',
+    'M15 14v6',
+  ],
+  calendar: [
+    'M4 5h16v15H4z',
+    'M8 3v4',
+    'M16 3v4',
+    'M4 10h16',
+  ],
+  'bar-chart': ['M4 20h16', 'M7 16v-5', 'M12 16V8', 'M17 16V5'],
+  eye: [
+    'M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z',
+    'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  ],
+  wand: [
+    'M15 4 4 15l5 5L20 9z',
+    'm12 7 5 5',
+    'M5 5h.01',
+    'M19 16h.01',
+  ],
+  fingerprint: [
+    'M12 11v4',
+    'M8 12a4 4 0 0 1 8 0v3',
+    'M5 12a7 7 0 0 1 14 0v2',
+    'M12 3a9 9 0 0 0-9 9',
+  ],
+  dice: [
+    'M4 4h16v16H4z',
+    'M9 9h.01',
+    'M15 9h.01',
+    'M9 15h.01',
+    'M15 15h.01',
+  ],
+  scissors: [
+    'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'M20 4 8.1 15.9',
+    'M14.5 14.5 20 20',
+    'M8.1 8.1 12 12',
+  ],
+  layers: [
+    'M12 3 3 8l9 5 9-5z',
+    'M3 13l9 5 9-5',
+    'M3 18l9 5 9-5',
+  ],
+  minimize: [
+    'M4 14h6v6',
+    'M20 10h-6V4',
+    'M14 10 21 3',
+    'M3 21l7-7',
+  ],
+  maximize: [
+    'M15 3h6v6',
+    'M9 21H3v-6',
+    'M21 3l-7 7',
+    'M3 21l7-7',
+  ],
+  book: [
+    'M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 0-2 2z',
+    'M4 18h15',
+  ],
+  ruler: [
+    'M4 8h16v8H4z',
+    'M8 8v3',
+    'M12 8v4',
+    'M16 8v3',
+  ],
 };
 
 /** Builds a decorative, currentColor SVG icon with no HTML parsing. */
