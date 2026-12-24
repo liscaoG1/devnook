@@ -50,13 +50,24 @@
   background: var(--jk-surface);
   text-align: center;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition:
+    border-color var(--jk-dur-base, 160ms) var(--jk-ease-out, ease-out),
+    background-color var(--jk-dur-base, 160ms) var(--jk-ease-out, ease-out),
+    transform var(--jk-dur-base, 160ms) var(--jk-ease-out, ease-out);
 }
 
 .jk-dropzone:hover,
 .jk-dropzone.is-dragover {
   border-color: var(--jk-accent);
   background: var(--jk-surface-soft, var(--jk-surface));
+}
+
+.jk-dropzone.is-dragover {
+  transform: scale(0.994);
+}
+
+.jk-dropzone.is-dragover .jk-dropzone-icon {
+  transform: translateY(-2px) scale(1.06);
 }
 
 .jk-dropzone.is-disabled {
@@ -77,6 +88,7 @@
   border-radius: 12px;
   background: var(--jk-accent-soft, var(--jk-surface-soft, var(--jk-surface)));
   color: var(--jk-accent-ink, var(--jk-ink));
+  transition: transform var(--jk-dur-base, 160ms) var(--jk-ease-spring, ease-out);
 }
 
 .jk-dropzone-label {

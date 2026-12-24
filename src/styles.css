@@ -77,6 +77,12 @@
   --jk-radius-lg: 18px;
   --jk-radius-pill: 999px;
 
+  /* motion */
+  --jk-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --jk-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --jk-dur-fast: 110ms;
+  --jk-dur-base: 160ms;
+
   /* privacy card */
   --jk-privacy-bg: #f7eec2;
   --jk-privacy-ink: #3c3211;
@@ -681,7 +687,7 @@ svg {
   display: grid;
   place-items: center;
   color: var(--jk-faint);
-  transition: transform 0.15s ease;
+  transition: transform var(--jk-dur-base) var(--jk-ease-out);
 }
 
 .jk-side-group-toggle[aria-expanded='true'] .jk-side-chevron {
@@ -953,7 +959,39 @@ a.jk-crumb:hover {
 @keyframes jk-content-enter {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(4px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes jk-star-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes jk-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes jk-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -963,7 +1001,7 @@ a.jk-crumb:hover {
 
 .jk-main.jk-route-enter > .jk-view,
 .jk-main.jk-route-enter > .jk-tool-page {
-  animation: jk-content-enter 140ms ease-out both;
+  animation: jk-content-enter var(--jk-dur-base) var(--jk-ease-out) both;
 }
 
 /* --- mobile navigation ---------------------------------------------------- */
@@ -1643,9 +1681,10 @@ a.jk-crumb:hover {
   color: var(--jk-muted);
   line-height: 1;
   transition:
-    background 0.14s ease,
-    color 0.14s ease,
-    border-color 0.14s ease;
+    background-color var(--jk-dur-fast) var(--jk-ease-out),
+    color var(--jk-dur-fast) var(--jk-ease-out),
+    border-color var(--jk-dur-fast) var(--jk-ease-out),
+    transform var(--jk-dur-fast) var(--jk-ease-out);
 }
 
 .jk-star:hover {
@@ -1653,8 +1692,16 @@ a.jk-crumb:hover {
   color: var(--jk-ink);
 }
 
+.jk-star:active {
+  transform: scale(0.88);
+}
+
 .jk-star[aria-pressed='true'] {
   color: var(--jk-star);
+}
+
+.jk-star[aria-pressed='true'] svg {
+  animation: jk-star-pop 220ms var(--jk-ease-spring);
 }
 
 .jk-card > .jk-star {
@@ -2476,6 +2523,14 @@ a.jk-crumb:hover {
   backdrop-filter: blur(2px);
 }
 
+.jk-overlay:not([hidden]) {
+  animation: jk-scrim-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-overlay:not([hidden]) .jk-overlay-panel {
+  animation: jk-panel-in var(--jk-dur-base) var(--jk-ease-out) both;
+}
+
 .jk-overlay[hidden] {
   display: none !important;
 }
@@ -3005,6 +3060,20 @@ a.jk-crumb:hover {
     right: 14px;
     bottom: calc(64px + env(safe-area-inset-bottom) + 14px);
   }
+}
+
+.jk-button:active:not(:disabled),
+.jk-chip:active:not(:disabled),
+.jk-back-top:active {
+  transform: scale(0.975);
+}
+
+.jk-card:active {
+  transform: scale(0.992);
+}
+
+.jk-category-card:active {
+  transform: scale(0.988);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3963,6 +4032,20 @@ a.jk-crumb:hover {
   .jk-file-layout[data-active='output'] .jk-file-output {
     display: block;
   }
+}
+
+.jk-button:active:not(:disabled),
+.jk-chip:active:not(:disabled),
+.jk-back-top:active {
+  transform: scale(0.975);
+}
+
+.jk-card:active {
+  transform: scale(0.992);
+}
+
+.jk-category-card:active {
+  transform: scale(0.988);
 }
 
 @media (prefers-reduced-motion: reduce) {

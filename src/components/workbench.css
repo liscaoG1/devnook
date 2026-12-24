@@ -71,6 +71,28 @@
   margin-left: auto;
 }
 
+@keyframes jk-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes jk-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .jk-toolbar button {
   display: inline-flex;
   min-height: 36px;
@@ -84,6 +106,14 @@
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
+  transition:
+    background-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    border-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-toolbar button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .jk-toolbar button:hover:not(:disabled) {
@@ -199,6 +229,11 @@
   outline-offset: 2px;
 }
 
+.jk-error-banner:not([hidden]),
+.jk-warnings:not([hidden]) {
+  animation: jk-banner-in var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out) both;
+}
+
 .jk-split-separator {
   position: relative;
   z-index: 5;
@@ -207,6 +242,7 @@
   background: var(--jk-edge);
   cursor: col-resize;
   touch-action: none;
+  transition: background-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
 }
 
 .jk-split-separator::before {
@@ -299,6 +335,15 @@
   font-weight: 650;
   letter-spacing: 0.02em;
   cursor: pointer;
+  transition:
+    background-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    border-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-highlight-toggle:active {
+  transform: scale(0.96);
 }
 
 .jk-highlight-toggle:hover {
@@ -416,6 +461,15 @@
   color: var(--jk-muted);
   font-size: 0.72rem;
   font-weight: 600;
+  transition:
+    background-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    border-color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    color var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out),
+    transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-output-actions button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .jk-output-actions button:hover:not(:disabled) {
@@ -445,6 +499,11 @@
   padding: 8px;
   background: var(--jk-surface);
   box-shadow: var(--jk-shadow);
+  transform-origin: top right;
+}
+
+.jk-send-menu:not([hidden]) {
+  animation: jk-menu-in var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out) both;
 }
 
 .jk-send-menu[hidden] {
