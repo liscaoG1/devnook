@@ -136,4 +136,11 @@ describe('evaluateScientific errors include a position', () => {
     expect(err('(1+2))').status).toBe('error');
     expect(err('2pi').status).toBe('error'); // no implicit multiplication
   });
+
+  test('rejects prototype function names and deep recursion', () => {
+    expect(errMessage('tostring(5)')).toMatch(/Unknown identifier/);
+    expect(errMessage('constructor(5)')).toMatch(/Unknown identifier/);
+    expect(err('('.repeat(2000) + '1' + ')'.repeat(2000)).status).toBe('error');
+    expect(err('--'.repeat(2000) + '1').status).toBe('error');
+  });
 });

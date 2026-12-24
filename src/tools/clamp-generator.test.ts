@@ -26,6 +26,19 @@ describe('generateClamp', () => {
     if (result.status === 'ok') expect(result.output).toContain('clamp(');
   });
 
+  test('negative intercept emits calc subtraction', () => {
+    const result = generateClamp('', {
+      minSize: 16,
+      maxSize: 32,
+      minViewport: 800,
+      maxViewport: 1200,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toBe('font-size: clamp(16px, calc(4vw - 16px), 32px);');
+    }
+  });
+
   test('invalid ranges error', () => {
     expect(
       generateClamp('', { minSize: 24, maxSize: 16, minViewport: 360, maxViewport: 1200 }).status,

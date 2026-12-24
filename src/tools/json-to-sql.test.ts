@@ -49,4 +49,17 @@ describe('jsonToSql', () => {
     expect(jsonToSql('{bad', { table: 't' }).status).toBe('error');
     expect(jsonToSql('  ', { table: 't' }).status).toBe('error');
   });
+
+  test('handles missing Object.prototype-named columns without crashing', () => {
+    const result = jsonToSql('[{"id":1},{"id":2,"toString":"ok"}]', {
+      table: 't',
+      createTable: true,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toContain('"toString" TEXT');
+      expect(result.output).toContain('(1, NULL)');
+      expect(result.output).toContain("(2, 'ok')");
+    }
+  });
 });

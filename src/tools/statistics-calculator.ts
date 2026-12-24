@@ -35,7 +35,10 @@ export function calculateStatistics(
 
   const frequencies = new Map<number, number>();
   for (const v of values) frequencies.set(v, (frequencies.get(v) ?? 0) + 1);
-  const maxFreq = Math.max(...frequencies.values());
+  let maxFreq = 0;
+  for (const freq of frequencies.values()) {
+    if (freq > maxFreq) maxFreq = freq;
+  }
   const modes = [...frequencies.entries()]
     .filter(([, c]) => c === maxFreq)
     .map(([v]) => v)

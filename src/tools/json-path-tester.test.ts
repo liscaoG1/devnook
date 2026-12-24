@@ -72,4 +72,10 @@ describe('evaluateJsonPath', () => {
   test('empty input errors', () => {
     expect(evaluateJsonPath('  ', { path: '$' }).status).toBe('error');
   });
+
+  test('handles wildcard over 150,000 array elements without call-stack overflow', () => {
+    const large = JSON.stringify(Array.from({ length: 150_000 }, (_, i) => i));
+    const result = evaluateJsonPath(large, { path: '$[*]' });
+    expect(result.status).toBe('ok');
+  });
 });

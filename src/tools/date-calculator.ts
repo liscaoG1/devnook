@@ -7,7 +7,7 @@ function fail(message: string): TransformResult {
 const DAY_MS = 86_400_000;
 
 function parseDate(text: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text.trim());
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
   if (!match) return null;
   const y = Number(match[1]);
   const m = Number(match[2]);
@@ -32,15 +32,19 @@ function formatDate(date: Date): string {
 }
 
 function businessDaysBetween(start: Date, end: Date): number {
-  if (start.getTime() === end.getTime()) return 0;
-  const direction = end.getTime() > start.getTime() ? 1 : -1;
-  let count = 0;
-  let cursor = new Date(start.getTime());
-  while (cursor.getTime() !== end.getTime()) {
-    cursor = new Date(cursor.getTime() + direction * DAY_MS);
-    const day = cursor.getUTCDay();
+  const diffMs = end.getTime() - start.getTime();
+  if (diffMs === 0) return 0;
+  const direction = diffMs > 0 ? 1 : -1;
+  const totalDays = Math.round(Math.abs(diffMs) / DAY_MS);
+  const fullWeeks = Math.floor(totalDays / 7);
+  const remainder = totalDays % 7;
+  let count = fullWeeks * 5;
+  const startDay = start.getUTCDay();
+  for (let k = 1; k <= remainder; k += 1) {
+    const day = (((startDay + direction * k) % 7) + 7) % 7;
     if (day >= 1 && day <= 5) count += 1;
   }
+  if (count === 0) return 0;
   return direction === 1 ? count : -count;
 }
 
@@ -58,6 +62,9 @@ export function calculateDate(
     const daysRaw = Number(options.days ?? 0);
     const days = Number.isFinite(daysRaw) ? Math.trunc(daysRaw) : 0;
     const shifted = new Date(start.getTime() + days * DAY_MS);
+    if (!Number.isFinite(shifted.getTime())) {
+      return fail('Resulting date is out of supported range');
+    }
     return { status: 'ok', output: formatDate(shifted) };
   }
 

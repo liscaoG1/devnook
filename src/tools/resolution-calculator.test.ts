@@ -53,5 +53,6 @@ describe('calculateResolution', () => {
     expect(calculateResolution('1920x1080', {}, '0').status).toBe('error');
     expect(calculateResolution('1920x1080', {}, '-5').status).toBe('error');
     expect(calculateResolution('1920x1080', {}, 'abc').status).toBe('error');
+    expect(calculateResolution(`${'9'.repeat(400)}x1080`, {}).status).toBe('error');
   });
 });

@@ -103,4 +103,12 @@ describe('formatXml', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('reports accurate 1-based line number on multi-line syntax errors', () => {
+    const result = formatXml('<root>\n  <a>1</a>\n  <b>2</b>\n  <!-- unterminated', format);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.error.line).toBe(4);
+    }
+  });
 });

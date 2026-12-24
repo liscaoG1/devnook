@@ -116,7 +116,11 @@ function typeOf(groups: number[]): string {
 export function calculateIpv6(input: string, _options: ToolOptions = {}): TransformResult {
   const text = input.trim();
   if (text === '') return fail('Input is empty');
-  const [addrText, prefixText] = text.split('/');
+  const parts = text.split('/');
+  if (parts.length > 2) {
+    return fail('Expected IPv6 address or CIDR like 2001:db8::/64');
+  }
+  const [addrText, prefixText] = parts;
   const value = parseIpv6(addrText);
   if (value === null) return fail(`Invalid IPv6 address "${addrText}"`);
 

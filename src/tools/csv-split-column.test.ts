@@ -110,4 +110,11 @@ describe('csv-split-column tool module', () => {
     const result = await tool.transform(tool.sample, defaultOptions(tool));
     expect(result.status).toBe('ok');
   });
+
+  test('handles 150,000 rows without call-stack overflow', () => {
+    const lines = ['id,contact'];
+    for (let i = 0; i < 150_000; i += 1) lines.push(`${i},a|b`);
+    const result = splitCsvColumn(lines.join('\n'), opts());
+    expect(result.status).toBe('ok');
+  });
 });

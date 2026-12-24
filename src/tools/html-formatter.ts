@@ -71,6 +71,25 @@ export function tokenizeHtml(input: string): HtmlToken[] | TransformResult {
         tokens.push({ kind: 'void', raw, name });
       } else {
         tokens.push({ kind: 'open', raw, name });
+        if (name === 'script' || name === 'style') {
+          const closeRe = name === 'script' ? /<\/script(?=[\s/>])/gi : /<\/style(?=[\s/>])/gi;
+          closeRe.lastIndex = end + 1;
+          const closeMatch = closeRe.exec(input);
+          if (!closeMatch) {
+            return fail(`Unclosed element <${name}>`);
+          }
+          const closeLt = closeMatch.index;
+          const closeEnd = findTagEnd(input, closeLt + 2);
+          if (closeEnd === -1) {
+            return fail(`Unclosed element <${name}>`);
+          }
+          if (closeLt > end + 1) {
+            tokens.push({ kind: 'text', raw: input.slice(end + 1, closeLt) });
+          }
+          tokens.push({ kind: 'close', raw: input.slice(closeLt, closeEnd + 1), name });
+          i = closeEnd + 1;
+          continue;
+        }
       }
     }
     i = end + 1;

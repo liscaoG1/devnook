@@ -62,6 +62,17 @@ describe('transformLines', () => {
     }
   });
 
+  test('normalizes CRLF and CR line endings before dedupe and sort', () => {
+    expect(transformLines('alpha\r\nbeta\r\nalpha', { mode: 'dedupe' })).toEqual({
+      status: 'ok',
+      output: 'alpha\nbeta',
+    });
+    expect(transformLines('alpha\rbeta\ralpha', { mode: 'sort' })).toEqual({
+      status: 'ok',
+      output: 'alpha\nalpha\nbeta',
+    });
+  });
+
   test('empty input errors', () => {
     expect(transformLines('  ', { mode: 'sort' })).toEqual({
       status: 'error',

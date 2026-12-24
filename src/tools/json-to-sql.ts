@@ -20,7 +20,8 @@ export function sqlLiteral(value: unknown): string {
   }
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
   if (typeof value === 'string') return `'${value.replace(/'/g, "''")}'`;
-  return `'${JSON.stringify(value).replace(/'/g, "''")}'`;
+  const json = JSON.stringify(value) ?? 'null';
+  return `'${json.replace(/'/g, "''")}'`;
 }
 
 function columnType(values: unknown[]): string {
@@ -50,14 +51,19 @@ export function buildInsertStatements(
   const lines: string[] = [];
   if (options.createTable) {
     const defs = columns.map(
-      (col) => `  ${quoteIdent(col)} ${columnType(rows.map((r) => r[col]))}`,
+      (col) =>
+        `  ${quoteIdent(col)} ${columnType(
+          rows.map((r) => (Object.hasOwn(r, col) ? r[col] : null)),
+        )}`,
     );
     lines.push(`CREATE TABLE ${quoteIdent(table)} (\n${defs.join(',\n')}\n);`);
     lines.push('');
   }
   const colList = columns.map(quoteIdent).join(', ');
   for (const row of rows) {
-    const values = columns.map((col) => sqlLiteral(row[col])).join(', ');
+    const values = columns
+      .map((col) => sqlLiteral(Object.hasOwn(row, col) ? row[col] : null))
+      .join(', ');
     lines.push(`INSERT INTO ${quoteIdent(table)} (${colList}) VALUES (${values});`);
   }
   return lines.join('\n');

@@ -17,6 +17,11 @@ const SCALES = [
   'trillion',
   'quadrillion',
   'quintillion',
+  'sextillion',
+  'septillion',
+  'octillion',
+  'nonillion',
+  'decillion',
 ];
 
 function underThousand(n: number): string {
@@ -34,12 +39,13 @@ function underThousand(n: number): string {
   return parts.join(' ');
 }
 
-function integerToWords(value: bigint): string {
+function integerToWords(value: bigint): string | null {
   if (value === 0n) return 'zero';
   const groups: string[] = [];
   let remaining = value;
   let scale = 0;
   while (remaining > 0n) {
+    if (scale >= SCALES.length) return null;
     const group = Number(remaining % 1000n);
     if (group !== 0) {
       const words = underThousand(group);
@@ -66,6 +72,12 @@ export function numberToWords(
   }
   const [, sign, intPart, fracPart] = match;
   let words = integerToWords(BigInt(intPart));
+  if (words === null) {
+    return {
+      status: 'error',
+      error: { message: 'Number is too large (maximum supported scale is decillion)' },
+    };
+  }
   if (sign === '-' && !(intPart === '0' && (fracPart ?? '0').replace(/0/g, '') === '')) {
     words = `negative ${words}`;
   }

@@ -6,32 +6,39 @@ function fail(message: string): TransformResult {
   return { status: 'error', error: { message } };
 }
 
+function coerceSqlValue(value: string | undefined): unknown {
+  if (value === '' || value === undefined) return null;
+  if (/^-?\d+$/.test(value) && !/^-?0\d/.test(value)) {
+    const num = Number(value);
+    if (Number.isSafeInteger(num)) return num;
+  }
+  return value;
+}
+
 export function csvToSql(input: string, options: ToolOptions): TransformResult {
-  if (input.trim() === '') return fail('Input is empty');
-  const parsed = Papa.parse<Record<string, string>>(input, {
-    header: true,
+  const cleaned = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  if (cleaned.trim() === '') return fail('Input is empty');
+  const parsed = Papa.parse<string[]>(cleaned, {
+    header: false,
     skipEmptyLines: 'greedy',
   });
-  const fields = parsed.meta.fields ?? [];
+  const [fields = [], ...dataRows] = parsed.data;
   if (fields.length < 2) {
     return fail('CSV needs a header row with at least two columns');
   }
-  if (parsed.data.length === 0) {
+  if (dataRows.length === 0) {
     return fail('CSV has a header but no data rows');
   }
-  const rows = parsed.data.map((row) => {
-    const out: Record<string, unknown> = {};
-    for (const field of fields) {
-      const value = row[field];
-      out[field] = value === '' || value === undefined ? null : value;
+  const typed = dataRows.map((row) => {
+    const out = Object.create(null) as Record<string, unknown>;
+    for (let i = 0; i < fields.length; i += 1) {
+      Object.defineProperty(out, fields[i], {
+        value: coerceSqlValue(row[i]),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
     }
-    return out;
-  });
-  const numeric = (v: unknown): unknown =>
-    typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : v;
-  const typed = rows.map((row) => {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(row)) out[k] = numeric(v);
     return out;
   });
   const output = buildInsertStatements(typed, {

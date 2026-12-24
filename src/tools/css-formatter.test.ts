@@ -41,4 +41,15 @@ describe('formatCss', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('formats large minified stylesheets linearly without regression', () => {
+    const rule = '.item{color:red;margin:0;padding:4px 8px;background:"/*keep*/"}';
+    const large = rule.repeat(5000);
+    const result = formatCss(large, {});
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toContain('.item {\n  color: red;\n  margin: 0;');
+      expect(result.output).toContain('background: "/*keep*/";');
+    }
+  });
 });

@@ -40,7 +40,15 @@ describe('convertColor', () => {
   });
 
   test('rejects malformed colors', () => {
-    for (const bad of ['#12', 'rgb(999,0,0)', 'notacolor', '#xyzxyz']) {
+    for (const bad of [
+      '#12',
+      'rgb(999,0,0)',
+      'notacolor',
+      '#xyzxyz',
+      'hsl(0, 1..2%, 50%)',
+      'hsv(0, 50%, 1..2%)',
+      'hsl(1..2, 50%, 50%)',
+    ]) {
       expect(convertColor(bad, {}).status).toBe('error');
     }
   });

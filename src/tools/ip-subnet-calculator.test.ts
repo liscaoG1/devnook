@@ -42,8 +42,9 @@ describe('calculateSubnet', () => {
     expect(calculateSubnet('10.0.0.1/33').status).toBe('error');
   });
 
-  test('malformed IP errors', () => {
+  test('malformed IP and extra slash segments error', () => {
     expect(calculateSubnet('999.1.1.1/24').status).toBe('error');
+    expect(calculateSubnet('192.168.1.0/24/99').status).toBe('error');
     expect(calculateSubnet('not-an-ip').status).toBe('error');
   });
 

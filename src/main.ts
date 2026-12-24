@@ -1,19 +1,23 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/fraunces';
 import { groupByCategory, getCategoryMeta, type CategoryGroup } from './app/categories';
 import { TOOLS, type RegistryEntry } from './app/registry';
-import { parseAppRoute } from './app/routes';
+import { parseAppRoute, type AppRoute } from './app/routes';
 import { createSessionCache, type SessionLike } from './app/sessions';
 import { createStore } from './app/store';
 import { createToolLoader } from './app/toolLoader';
 import { createAppShell, type Theme } from './components/appShell';
 import { createIcon } from './components/icons';
 import { createSearchOverlay } from './components/searchOverlay';
-import { createToolShell } from './components/shell';
+import type { SendTarget } from './components/shell';
 import { createCategoryCard, createToolCard } from './components/toolCard';
 import type { FileToolModule } from './files/types';
 import type { ToolModule } from './tools/types';
 import './styles.css';
+
+const CATEGORY_GROUPS = groupByCategory(TOOLS);
+const TOOLS_BY_ID = new Map<string, RegistryEntry>(
+  TOOLS.map((entry) => [entry.id, entry]),
+);
+const TOOL_IDS = TOOLS.map((entry) => entry.id);
 
 const THEMES = ['system', 'light', 'dark'] as const;
 
@@ -47,13 +51,24 @@ function boot(app: HTMLElement): void {
 
   // In-memory pipe buffer for "Send to…" tool chaining. Never touches URL or storage.
   let pendingPipe: { targetId: string; text: string } | null = null;
-  const textSendTargets = TOOLS.filter((entry) => entry.kind === 'text').map(
-    (entry) => ({
-      id: entry.id,
-      name: entry.name,
-      category: entry.category,
-    }),
-  );
+  let textSendTargets: SendTarget[] | null = null;
+  function getTextSendTargets(): SendTarget[] {
+    if (!textSendTargets) {
+      textSendTargets = TOOLS.filter((entry) => entry.kind === 'text').map(
+        (entry) => ({
+          id: entry.id,
+          name: entry.name,
+          category: entry.category,
+        }),
+      );
+    }
+    return textSendTargets;
+  }
+
+  const reducedMotionQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
 
   function handleSendTo(targetId: string, text: string): void {
     pendingPipe = { targetId, text };
@@ -89,10 +104,13 @@ function boot(app: HTMLElement): void {
 
   let renderToken = 0;
   let pendingFocus: string | null = null;
+  let currentRoute: AppRoute = { kind: 'home' };
+  let homeBrowser: HTMLElement | null = null;
+  let homeFavoritesSection: HTMLElement | null = null;
 
   function entriesFor(ids: string[]): RegistryEntry[] {
     return ids
-      .map((id) => TOOLS.find((entry) => entry.id === id))
+      .map((id) => TOOLS_BY_ID.get(id))
       .filter((entry): entry is RegistryEntry => entry !== undefined);
   }
 
@@ -100,10 +118,96 @@ function boot(app: HTMLElement): void {
     return store.loadFavorites().includes(id);
   }
 
+  function syncStarButtonState(
+    button: HTMLButtonElement,
+    entry: RegistryEntry,
+    starred: boolean,
+  ): void {
+    const icon = button.querySelector('svg');
+    if (icon) icon.style.fill = starred ? 'currentColor' : 'none';
+    button.setAttribute('aria-pressed', String(starred));
+    button.setAttribute(
+      'aria-label',
+      `${starred ? 'Remove from favorites' : 'Add to favorites'}: ${entry.name}`,
+    );
+    button.title = starred ? 'Remove from favorites' : 'Add to favorites';
+  }
+
+  function syncStarsInContainer(
+    root: ParentNode,
+    entry: RegistryEntry,
+    starred: boolean,
+  ): void {
+    for (const button of root.querySelectorAll<HTMLButtonElement>('.jk-star')) {
+      if (button.dataset.toolId === entry.id) {
+        syncStarButtonState(button, entry, starred);
+      }
+    }
+  }
+
   function handleToggleStar(entry: RegistryEntry): void {
+    const activeEl = document.activeElement;
+    const clickedInHomeFavorites =
+      activeEl instanceof HTMLElement &&
+      homeFavoritesSection !== null &&
+      homeFavoritesSection.contains(activeEl);
+
+    const nextFavorites = store.toggleFavorite(entry.id);
+    const favoriteSet = new Set(nextFavorites);
+    const nowStarred = favoriteSet.has(entry.id);
+
+    if (currentRoute.kind === 'home' && homeBrowser) {
+      const anchorEl =
+        !clickedInHomeFavorites && activeEl instanceof HTMLElement
+          ? activeEl
+          : null;
+      const beforeTop = anchorEl ? anchorEl.getBoundingClientRect().top : null;
+
+      syncStarsInContainer(main, entry, nowStarred);
+
+      const favEntries = entriesFor(nextFavorites);
+      if (favEntries.length > 0) {
+        const nextSection = createToolSection(
+          'Favorites',
+          favEntries,
+          'star',
+          'jk-favorites-section',
+          favoriteSet,
+        );
+        if (homeFavoritesSection) {
+          homeFavoritesSection.replaceWith(nextSection);
+        } else {
+          homeBrowser.insertAdjacentElement('afterend', nextSection);
+        }
+        homeFavoritesSection = nextSection;
+      } else if (homeFavoritesSection) {
+        homeFavoritesSection.remove();
+        homeFavoritesSection = null;
+      }
+
+      if (anchorEl && beforeTop !== null) {
+        const delta = anchorEl.getBoundingClientRect().top - beforeTop;
+        if (delta !== 0) window.scrollBy(0, delta);
+      }
+
+      if (clickedInHomeFavorites) {
+        const slug = getCategoryMeta(entry.category).slug;
+        renderSectionNow(slug);
+        pendingFocus = entry.id;
+        focusPending();
+      }
+      return;
+    }
+
+    if (currentRoute.kind === 'all-tools' || currentRoute.kind === 'recent') {
+      syncStarsInContainer(main, entry, nowStarred);
+      return;
+    }
+
+    const prevScrollY = window.scrollY;
     pendingFocus = entry.id;
-    store.toggleFavorite(entry.id);
     renderRoute({ scroll: false });
+    window.scrollTo({ top: prevScrollY });
   }
 
   function focusPending(): void {
@@ -128,14 +232,7 @@ function boot(app: HTMLElement): void {
     button.appendChild(icon);
 
     function sync(): void {
-      const starred = isStarred(entry.id);
-      icon.style.fill = starred ? 'currentColor' : 'none';
-      button.setAttribute('aria-pressed', String(starred));
-      button.setAttribute(
-        'aria-label',
-        `${starred ? 'Remove from favorites' : 'Add to favorites'}: ${entry.name}`,
-      );
-      button.title = starred ? 'Remove from favorites' : 'Add to favorites';
+      syncStarButtonState(button, entry, isStarred(entry.id));
     }
 
     sync();
@@ -151,6 +248,7 @@ function boot(app: HTMLElement): void {
     entries: RegistryEntry[],
     iconName: 'star' | 'clock' | null,
     id?: string,
+    favoriteSet?: ReadonlySet<string>,
   ): HTMLElement {
     const section = element('section', 'jk-section');
     if (id !== undefined) section.id = id;
@@ -172,11 +270,12 @@ function boot(app: HTMLElement): void {
       ),
     );
 
+    const resolvedFavorites = favoriteSet ?? new Set(store.loadFavorites());
     const grid = element('div', 'jk-tool-grid');
     for (const entry of entries) {
       grid.appendChild(
         createToolCard(entry, {
-          starred: isStarred(entry.id),
+          starred: resolvedFavorites.has(entry.id),
           onToggleStar: handleToggleStar,
           onPrefetch: prefetchEntry,
         }),
@@ -187,12 +286,16 @@ function boot(app: HTMLElement): void {
     return section;
   }
 
-  function createCategorySection(group: CategoryGroup): HTMLElement {
+  function createCategorySection(
+    group: CategoryGroup,
+    favoriteSet: ReadonlySet<string>,
+  ): HTMLElement {
     const section = createToolSection(
       group.meta.name,
       group.tools,
       null,
       `jk-cat-${group.meta.slug}`,
+      favoriteSet,
     );
     const heading = section.querySelector<HTMLElement>('.jk-section-title');
     if (heading) {
@@ -333,17 +436,22 @@ function boot(app: HTMLElement): void {
   function createChipRail(): HTMLElement {
     const rail = element('nav', 'jk-chip-rail');
     rail.setAttribute('aria-label', 'Categories');
-    for (const group of groupByCategory(TOOLS)) {
-      const chip = element('button', `jk-chip cat-${group.meta.slug}`);
+    const chips: Array<{ slug: string; button: HTMLButtonElement }> = [];
+    const sectionCache = new Map<string, HTMLElement | null>();
+
+    for (const group of CATEGORY_GROUPS) {
+      const slug = group.meta.slug;
+      const chip = element('button', `jk-chip cat-${slug}`);
       chip.type = 'button';
-      chip.dataset.category = group.meta.slug;
+      chip.dataset.category = slug;
       chip.append(
         element('span', 'jk-chip-dot'),
-        document.createTextNode(CHIP_LABELS[group.meta.slug] ?? group.meta.name),
+        document.createTextNode(CHIP_LABELS[slug] ?? group.meta.name),
       );
       chip.addEventListener('click', () => {
-        const target = renderSectionNow(group.meta.slug);
+        const target = renderSectionNow(slug);
         if (!target) return;
+        sectionCache.set(slug, target);
         // Instant jump (not the CSS smooth scroll): deferred sections
         // above the target may still swap placeholders for real content,
         // shifting layout — jump twice (now + next frame) to settle.
@@ -358,35 +466,58 @@ function boot(app: HTMLElement): void {
         }, 350);
       });
       rail.appendChild(chip);
+      chips.push({ slug, button: chip });
     }
 
     let wasConnected = false;
+    let lastActiveSlug: string | null | undefined = undefined;
+    let scrollRaf: number | null = null;
+
     const updateActive = (): void => {
       if (!document.contains(rail)) {
         // The rail is detached only transiently during its own creation
         // (before the view is appended); remove the listener only once
         // it has actually been live in the document.
         if (wasConnected) {
-          window.removeEventListener('scroll', updateActive);
+          window.removeEventListener('scroll', onScroll);
+          if (scrollRaf !== null) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = null;
+          }
         }
         return;
       }
       wasConnected = true;
       let activeSlug: string | null = null;
-      for (const group of groupByCategory(TOOLS)) {
-        const target = document.getElementById(`jk-cat-${group.meta.slug}`);
+      for (const { slug } of chips) {
+        let target = sectionCache.get(slug) ?? null;
+        if (!target || !target.isConnected) {
+          target = document.getElementById(`jk-cat-${slug}`);
+          sectionCache.set(slug, target);
+        }
         if (target && target.getBoundingClientRect().top <= 180) {
-          activeSlug = group.meta.slug;
+          activeSlug = slug;
         }
       }
-      for (const chip of rail.querySelectorAll<HTMLElement>('.jk-chip')) {
-        const active = chip.dataset.category === activeSlug;
-        chip.classList.toggle('is-active', active);
-        if (active) chip.setAttribute('aria-current', 'true');
-        else chip.removeAttribute('aria-current');
+      if (activeSlug === lastActiveSlug) return;
+      lastActiveSlug = activeSlug;
+      for (const { slug, button } of chips) {
+        const active = slug === activeSlug;
+        button.classList.toggle('is-active', active);
+        if (active) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
       }
     };
-    window.addEventListener('scroll', updateActive, { passive: true });
+
+    const onScroll = (): void => {
+      if (scrollRaf !== null) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = null;
+        updateActive();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
     updateActive();
     return rail;
   }
@@ -399,17 +530,16 @@ function boot(app: HTMLElement): void {
       element(
         'span',
         'jk-section-count',
-        `${groupByCategory(TOOLS).length} categories`,
+        `${CATEGORY_GROUPS.length} categories`,
       ),
     );
 
     const grid = element('div', 'jk-category-grid');
-    for (const group of groupByCategory(TOOLS)) {
+    for (const group of CATEGORY_GROUPS) {
       grid.appendChild(
         createCategoryCard(group, (slug) => {
-          document
-            .getElementById(`jk-cat-${slug}`)
-            ?.scrollIntoView({ block: 'start' });
+          const target = renderSectionNow(slug);
+          target?.scrollIntoView({ block: 'start' });
         }),
       );
     }
@@ -537,23 +667,37 @@ function boot(app: HTMLElement): void {
       view.appendChild(box);
     }
 
-    view.append(createHero(), createCategoryBrowser());
+    const browser = createCategoryBrowser();
+    homeBrowser = browser;
+    view.append(createHero(), browser);
 
-    const favorites = entriesFor(store.loadFavorites());
+    const favoriteIds = store.loadFavorites();
+    const favoriteSet = new Set(favoriteIds);
+    const favorites = entriesFor(favoriteIds);
     if (favorites.length > 0) {
-      view.appendChild(
-        createToolSection('Favorites', favorites, 'star'),
+      const favSection = createToolSection(
+        'Favorites',
+        favorites,
+        'star',
+        'jk-favorites-section',
+        favoriteSet,
       );
+      homeFavoritesSection = favSection;
+      view.appendChild(favSection);
+    } else {
+      homeFavoritesSection = null;
     }
 
     const recents = entriesFor(store.loadRecents());
     if (recents.length > 0) {
-      view.appendChild(createToolSection('Recent', recents, 'clock'));
+      view.appendChild(
+        createToolSection('Recent', recents, 'clock', undefined, favoriteSet),
+      );
     }
 
-    for (const group of groupByCategory(TOOLS)) {
+    for (const group of CATEGORY_GROUPS) {
       appendDeferredSection(view, group.meta.slug, () =>
-        createCategorySection(group),
+        createCategorySection(group, new Set(store.loadFavorites())),
       );
     }
 
@@ -578,6 +722,7 @@ function boot(app: HTMLElement): void {
 
   function renderAllTools(): void {
     document.title = 'All tools — DevNook';
+    const favoriteSet = new Set(store.loadFavorites());
     const page = element('div', 'jk-view');
     page.append(
       createPageHead(
@@ -587,9 +732,9 @@ function boot(app: HTMLElement): void {
       ),
       createChipRail(),
     );
-    for (const group of groupByCategory(TOOLS)) {
+    for (const group of CATEGORY_GROUPS) {
       appendDeferredSection(page, group.meta.slug, () =>
-        createCategorySection(group),
+        createCategorySection(group, favoriteSet),
       );
     }
     main.replaceChildren(page);
@@ -643,11 +788,12 @@ function boot(app: HTMLElement): void {
     if (entries.length === 0) {
       page.appendChild(createEmptyState(kind));
     } else {
+      const favoriteSet = new Set(store.loadFavorites());
       const grid = element('div', 'jk-tool-grid');
       for (const entry of entries) {
         grid.appendChild(
           createToolCard(entry, {
-            starred: isStarred(entry.id),
+            starred: favoriteSet.has(entry.id),
             onToggleStar: handleToggleStar,
             onPrefetch: prefetchEntry,
           }),
@@ -728,22 +874,25 @@ function boot(app: HTMLElement): void {
       host.dataset.toolId = entry.id;
 
       try {
-        const loaded = await toolLoader.load(entry);
-        if (token !== renderToken) return;
-
-        const module = loaded.default;
-        if (!module || module.id !== entry.id) {
-          throw new Error('The tool module did not match its registry entry.');
-        }
-
+        let handleTarget: { destroy(): void };
         let setInputFn: ((text: string) => void) | undefined;
         if (entry.kind === 'text') {
+          const [loaded, { createToolShell }] = await Promise.all([
+            toolLoader.load(entry),
+            import('./components/shell'),
+          ]);
+          if (token !== renderToken) return;
+
+          const module = loaded.default;
+          if (!module || module.id !== entry.id) {
+            throw new Error('The tool module did not match its registry entry.');
+          }
           const textModule = module as ToolModule;
           if (typeof textModule.transform !== 'function') {
             throw new Error('The tool module is not a text tool.');
           }
           const shellHandle = createToolShell(host, textModule, {
-            sendTargets: textSendTargets,
+            sendTargets: getTextSendTargets(),
             onSendTo: handleSendTo,
             preferences: {
               getSplit: () => store.loadSplit(),
@@ -752,18 +901,26 @@ function boot(app: HTMLElement): void {
               saveHighlight: (enabled) => store.saveHighlight(enabled),
             },
           });
-          handle = shellHandle;
+          handleTarget = shellHandle;
           setInputFn = (text: string) => shellHandle.setInput(text);
         } else {
+          const loaded = await toolLoader.load(entry);
+          if (token !== renderToken) return;
+
+          const module = loaded.default;
+          if (!module || module.id !== entry.id) {
+            throw new Error('The tool module did not match its registry entry.');
+          }
           const fileModule = module as FileToolModule;
           if (typeof fileModule.mount !== 'function') {
             throw new Error('The tool module is not a file tool.');
           }
-          handle = fileModule.mount(host, {
+          handleTarget = fileModule.mount(host, {
             getSplit: () => store.loadSplit(),
             saveSplit: (ratio: number) => store.saveSplit(ratio),
           });
         }
+        handle = handleTarget;
 
         if (token !== renderToken) {
           handle.destroy();
@@ -814,41 +971,49 @@ function boot(app: HTMLElement): void {
   }
 
   let lastRouteKey: string | null = null;
+  let routeEnterRaf: number | null = null;
   let routeEnterTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Purely decorative enter transition: the DOM commit above is synchronous,
   // so focus, input and tool switching are never delayed. Reduced-motion
   // users get an instant swap, and the class is removed once it finishes.
   function playRouteEnter(): void {
-    if (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
+    if (reducedMotionQuery?.matches) return;
+    if (routeEnterRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(routeEnterRaf);
+      routeEnterRaf = null;
+    }
+    if (routeEnterTimer !== undefined) {
+      clearTimeout(routeEnterTimer);
+      routeEnterTimer = undefined;
     }
     main.classList.remove('jk-route-enter');
-    void main.offsetWidth;
-    main.classList.add('jk-route-enter');
-    if (routeEnterTimer !== undefined) clearTimeout(routeEnterTimer);
-    routeEnterTimer = setTimeout(() => {
-      main.classList.remove('jk-route-enter');
-      routeEnterTimer = undefined;
-    }, 180);
+    const activate = (): void => {
+      routeEnterRaf = null;
+      main.classList.add('jk-route-enter');
+      routeEnterTimer = setTimeout(() => {
+        main.classList.remove('jk-route-enter');
+        routeEnterTimer = undefined;
+      }, 180);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      routeEnterRaf = requestAnimationFrame(activate);
+    } else {
+      activate();
+    }
   }
 
   function renderRoute(options: { scroll?: boolean } = {}): void {
     const token = ++renderToken;
     resetDeferredSections();
+    homeBrowser = null;
+    homeFavoritesSection = null;
     main.replaceChildren();
 
-    const route = parseAppRoute(
-      window.location.hash,
-      TOOLS.map((tool) => tool.id),
-    );
+    const route = parseAppRoute(window.location.hash, TOOL_IDS);
+    currentRoute = route;
     const entry =
-      route.kind === 'tool'
-        ? TOOLS.find((tool) => tool.id === route.id)
-        : undefined;
+      route.kind === 'tool' ? TOOLS_BY_ID.get(route.id) : undefined;
     const routeKey = route.kind === 'tool' ? `tool:${route.id ?? ''}` : route.kind;
     const routeChanged = lastRouteKey !== null && lastRouteKey !== routeKey;
     lastRouteKey = routeKey;
@@ -863,8 +1028,10 @@ function boot(app: HTMLElement): void {
     } else if (route.kind === 'tool' && entry) {
       renderTool(entry, token);
     } else if (route.kind === 'tool') {
+      currentRoute = { kind: 'home' };
       renderHome('That tool was not found. Choose one of the tools below.');
     } else {
+      currentRoute = { kind: 'home' };
       renderHome('That tool was not found. Choose one of the tools below.');
     }
 
@@ -877,7 +1044,7 @@ function boot(app: HTMLElement): void {
   renderRoute();
   toolLoader.prefetchIds(
     [...store.loadFavorites(), ...store.loadRecents()],
-    (id) => TOOLS.find((entry) => entry.id === id),
+    (id) => TOOLS_BY_ID.get(id),
   );
 }
 

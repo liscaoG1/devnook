@@ -1,8 +1,12 @@
+import { findReplace } from './find-replace';
+import { regexSplitExtract } from './regex-split-extract';
 import { testRegex } from './regex-tester';
+import type { RegexTaskKind } from './regexTask';
 import type { ToolOptions, TransformResult } from './types';
 
 interface WorkerRequest {
   id: number;
+  kind?: RegexTaskKind;
   input: string;
   options: ToolOptions;
 }
@@ -23,9 +27,16 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 
 scope.addEventListener('message', (event) => {
-  const { id, input, options } = event.data;
+  const { id, kind = 'test', input, options } = event.data;
   try {
-    const result = testRegex(input, options);
+    let result: TransformResult;
+    if (kind === 'split-extract') {
+      result = regexSplitExtract(input, options);
+    } else if (kind === 'find-replace') {
+      result = findReplace(input, options);
+    } else {
+      result = testRegex(input, options);
+    }
     scope.postMessage({ id, result });
   } catch (error) {
     scope.postMessage({

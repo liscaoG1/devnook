@@ -8,12 +8,13 @@ function fail(message: string): TransformResult {
 const fmt = (n: number): string => String(Number(n.toPrecision(10)));
 
 function gcd(a: number, b: number): number {
-  let x = a;
-  let y = b;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 1;
+  let x = Math.abs(a);
+  let y = Math.abs(b);
   while (y !== 0) {
     [x, y] = [y, x % y];
   }
-  return x;
+  return x || 1;
 }
 
 export function calculateResolution(
@@ -29,8 +30,8 @@ export function calculateResolution(
   }
   const width = Number(m[1]);
   const height = Number(m[2]);
-  if (width <= 0 || height <= 0) {
-    return fail('Width and height must be greater than zero');
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) {
+    return fail('Width and height must be positive safe integers');
   }
 
   const megapixels = ((width * height) / 1_000_000).toFixed(2);

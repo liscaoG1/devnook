@@ -28,6 +28,21 @@ describe('generateGradient', () => {
     if (conic.status === 'ok') expect(conic.output).toContain('conic-gradient(from 90deg,');
   });
 
+  test('converts hsv stops to rgb/rgba and guards non-finite angle', () => {
+    const result = generateGradient('hsv(0, 100%, 100%)\nhsv(240, 100%, 100%, 0.5)', {
+      type: 'linear',
+      angle: Infinity,
+    });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).not.toContain('hsv(');
+      expect(result.output).not.toContain('Infinitydeg');
+      expect(result.output).toBe(
+        'background: linear-gradient(90deg, rgb(255, 0, 0) 0%, rgba(0, 0, 255, 0.5) 100%);',
+      );
+    }
+  });
+
   test('single color and bad color error', () => {
     expect(generateGradient('#ff0000', { type: 'linear', angle: 90 }).status).toBe('error');
     expect(generateGradient('notacolor\n#000', { type: 'linear', angle: 90 }).status).toBe('error');

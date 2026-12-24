@@ -29,7 +29,11 @@ export function formatIpv4(value: number): string {
 export function calculateSubnet(input: string): TransformResult {
   const text = input.trim();
   if (text === '') return fail('Input is empty');
-  const [ipText, prefixText] = text.split('/');
+  const parts = text.split('/');
+  if (parts.length > 2) {
+    return fail('Expected IPv4 address or CIDR like 192.168.1.10/24');
+  }
+  const [ipText, prefixText] = parts;
   let prefix = 32;
   if (prefixText !== undefined) {
     if (!/^\d+$/.test(prefixText) || Number(prefixText) > 32) {

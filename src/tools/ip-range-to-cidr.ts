@@ -12,9 +12,11 @@ export function rangeToCidr(input: string, _options: ToolOptions = {}): Transfor
   let startText: string;
   let endText: string;
   if (text.includes('-')) {
-    const [a, b] = text.split('-').map((p) => p.trim());
-    startText = a;
-    endText = b;
+    const parts = text.split('-').map((p) => p.trim());
+    if (parts.length !== 2) {
+      return fail('Expected two IPs: "start - end" or two lines');
+    }
+    [startText, endText] = parts;
   } else {
     const lines = text.split(/\s+/).filter(Boolean);
     if (lines.length !== 2) {

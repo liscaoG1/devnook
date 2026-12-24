@@ -159,4 +159,11 @@ describe('csvToChart', () => {
     if (result.status !== 'ok') return;
     expect(result.output).toContain('viewBox="0 0 800 450"');
   });
+
+  test('handles 150,000 rows without call-stack overflow', () => {
+    const rows = ['name,score'];
+    for (let i = 0; i < 150_000; i += 1) rows.push(`r${i},${i % 100}`);
+    const result = csvToChart(rows.join('\n'), opts());
+    expect(result.status).toBe('ok');
+  });
 });

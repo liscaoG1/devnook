@@ -29,5 +29,14 @@ describe('convertTimezone', () => {
       convertTimezone('garbage', { from: 'UTC', to: 'Asia/Tokyo' }).status,
     ).toBe('error');
     expect(convertTimezone('  ', { from: 'UTC', to: 'Asia/Tokyo' }).status).toBe('error');
+    expect(
+      convertTimezone('2026-02-31 25:61', { from: 'UTC', to: 'UTC' }).status,
+    ).toBe('error');
+    expect(
+      convertTimezone('2026-13-01 12:00', { from: 'UTC', to: 'UTC' }).status,
+    ).toBe('error');
+    expect(
+      convertTimezone('2026-01-15 24:00', { from: 'UTC', to: 'UTC' }).status,
+    ).toBe('error');
   });
 });

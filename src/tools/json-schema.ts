@@ -49,13 +49,18 @@ function schemaFor(values: unknown[]): Schema {
         }
       }
     }
-    const properties: Record<string, Schema> = {};
+    const properties: Record<string, Schema> = Object.create(null) as Record<string, Schema>;
     const required: string[] = [];
     for (const key of keys) {
       const present = objectValues.filter((o) =>
-        Object.prototype.hasOwnProperty.call(o, key),
+        Object.hasOwn(o, key),
       );
-      properties[key] = schemaFor(present.map((o) => o[key]));
+      Object.defineProperty(properties, key, {
+        value: schemaFor(present.map((o) => o[key])),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
       if (present.length === objectValues.length) required.push(key);
     }
     schema.properties = properties;

@@ -1,3 +1,4 @@
+import { runRegexInWorker } from './regexTask';
 import type { ToolModule, ToolOptions, TransformResult } from './types';
 
 function fail(message: string): TransformResult {
@@ -28,21 +29,30 @@ export function regexSplitExtract(
   const globalRegex = regex.global
     ? regex
     : new RegExp(regex.source, `${regex.flags}g`);
-  const matches = [...input.matchAll(globalRegex)];
-  if (matches.length === 0) {
+  const lines: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = globalRegex.exec(input)) !== null) {
+    if (mode === 'groups') {
+      const parts: string[] = [];
+      for (let i = 1; i < m.length; i += 1) {
+        parts.push(m[i] ?? '');
+      }
+      lines.push(parts.join('\t'));
+    } else {
+      lines.push(m[0]);
+    }
+    if (m[0].length === 0) {
+      globalRegex.lastIndex += 1;
+    }
+  }
+  if (lines.length === 0) {
     return {
       status: 'ok',
       output: '',
       warnings: ['No matches found'],
     };
   }
-  if (mode === 'groups') {
-    const output = matches
-      .map((m) => m.slice(1).map((g) => g ?? '').join('\t'))
-      .join('\n');
-    return { status: 'ok', output };
-  }
-  return { status: 'ok', output: matches.map((m) => m[0]).join('\n') };
+  return { status: 'ok', output: lines.join('\n') };
 }
 
 const tool: ToolModule = {
@@ -68,7 +78,8 @@ const tool: ToolModule = {
       default: 'matches',
     },
   ],
-  transform: regexSplitExtract,
+  transform: (input, options) =>
+    runRegexInWorker(input, options, regexSplitExtract, 'split-extract'),
 };
 
 export default tool;

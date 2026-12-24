@@ -73,7 +73,10 @@ export function splitCsvColumn(
   const splitRows = rows.map((row) =>
     (row[columnIndex] ?? '').split(delimiter),
   );
-  const partCount = Math.max(1, ...splitRows.map((parts) => parts.length));
+  let partCount = 1;
+  for (const parts of splitRows) {
+    if (parts.length > partCount) partCount = parts.length;
+  }
   const base = fields[columnIndex].trim() || 'col';
   const newFields = [
     ...fields.slice(0, columnIndex),

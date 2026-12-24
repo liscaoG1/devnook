@@ -14,7 +14,7 @@
  *
  * Bump CACHE_NAME when changing the shell/manifest so old entries are purged.
  */
-const CACHE_NAME = 'devnook-v4';
+const CACHE_NAME = 'devnook-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -126,29 +126,61 @@ self.addEventListener('activate', (event) => {
 });
 
 async function handleNavigation(request) {
-  const cache = await caches.open(CACHE_NAME);
+  let cache = null;
+  try {
+    cache = await caches.open(CACHE_NAME);
+  } catch {
+    // Cache storage unavailable; fall through to network fetch.
+  }
   try {
     const response = await fetch(request);
-    if (response.ok) await cache.put('./index.html', response.clone());
+    if (cache && response.ok && response.status !== 206) {
+      try {
+        await cache.put('./index.html', response.clone());
+        await cache.put('./', response.clone());
+      } catch {
+        // Ignore storage/quota errors so the live response is preserved.
+      }
+    }
     return response;
   } catch {
-    return (
-      (await cache.match(request)) ||
-      (await cache.match('./index.html')) ||
-      (await cache.match('./')) ||
-      Response.error()
-    );
+    if (cache) {
+      try {
+        const cached =
+          (await cache.match(request)) ||
+          (await cache.match('./index.html')) ||
+          (await cache.match('./'));
+        if (cached) return cached;
+      } catch {
+        // Ignore cache read errors.
+      }
+    }
+    return Response.error();
   }
 }
 
 async function cacheFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  let cache = null;
+  try {
+    cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch {
+    // Cache storage unavailable; fall through to network fetch.
+  }
   try {
     const response = await fetch(request);
-    if (response.ok && response.type === 'basic') {
-      await cache.put(request, response.clone());
+    if (
+      cache &&
+      response.ok &&
+      response.status !== 206 &&
+      response.type === 'basic'
+    ) {
+      try {
+        await cache.put(request, response.clone());
+      } catch {
+        // Ignore storage/quota errors so the live response is preserved.
+      }
     }
     return response;
   } catch {

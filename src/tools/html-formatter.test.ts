@@ -73,4 +73,29 @@ describe('formatHtml', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('preserves < inside script and style bodies', () => {
+    const scriptRes = formatHtml('<script>if (a < b) run();</script>', { indent: 2 });
+    expect(scriptRes).toEqual({
+      status: 'ok',
+      output: '<script>if (a < b) run();</script>',
+    });
+
+    const styleRes = formatHtml('<STYLE>.a > .b { content: "<"; }</STYLE>', { indent: 2 });
+    expect(styleRes).toEqual({
+      status: 'ok',
+      output: '<STYLE>.a > .b { content: "<"; }</STYLE>',
+    });
+  });
+
+  test('unclosed script or style returns descriptive error', () => {
+    expect(formatHtml('<script>if (a < b) run();', { indent: 2 })).toEqual({
+      status: 'error',
+      error: { message: 'Unclosed element <script>' },
+    });
+    expect(formatHtml('<style>body { color: red; }', { indent: 2 })).toEqual({
+      status: 'error',
+      error: { message: 'Unclosed element <style>' },
+    });
+  });
 });

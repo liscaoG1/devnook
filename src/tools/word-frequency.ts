@@ -22,19 +22,24 @@ export function wordFrequency(input: string, _options: ToolOptions): TransformRe
   ];
 
   // Repeated phrases: n-grams of length 2..4 occurring at least twice.
-  const phraseCounts = new Map<string, number>();
+  const phraseCounts = new Map<string, { count: number; n: number }>();
   for (let n = 2; n <= 4; n += 1) {
     for (let i = 0; i + n <= words.length; i += 1) {
       const phrase = words.slice(i, i + n).join(' ');
-      phraseCounts.set(phrase, (phraseCounts.get(phrase) ?? 0) + 1);
+      const existing = phraseCounts.get(phrase);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        phraseCounts.set(phrase, { count: 1, n });
+      }
     }
   }
   const phrases = [...phraseCounts.entries()]
-    .filter(([, count]) => count >= 2)
-    .sort((a, b) => b[0].split(' ').length - a[0].split(' ').length || b[1] - a[1]);
+    .filter(([, entry]) => entry.count >= 2)
+    .sort((a, b) => b[1].n - a[1].n || b[1].count - a[1].count);
   if (phrases.length > 0) {
     sections.push(
-      `Repeated phrases:\n${phrases.map(([p, c]) => `${p} ×${c}`).join('\n')}`,
+      `Repeated phrases:\n${phrases.map(([p, entry]) => `${p} ×${entry.count}`).join('\n')}`,
     );
   }
 

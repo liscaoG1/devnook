@@ -1,3 +1,4 @@
+import { runDiffInWorker } from './diffTask';
 import { sortJsonValue } from './json-formatter';
 import type { ToolModule, ToolOptions, TransformResult } from './types';
 
@@ -22,18 +23,103 @@ export class DiffLimitError extends Error {
   }
 }
 
-function commonPrefixLength(a: string[], b: string[]): number {
-  const limit = Math.min(a.length, b.length);
+function commonPrefixRange(
+  a: string[],
+  aStart: number,
+  aEnd: number,
+  b: string[],
+  bStart: number,
+  bEnd: number,
+): number {
+  const limit = Math.min(aEnd - aStart, bEnd - bStart);
   let i = 0;
-  while (i < limit && a[i] === b[i]) i += 1;
+  while (i < limit && a[aStart + i] === b[bStart + i]) i += 1;
   return i;
 }
 
-function commonSuffixLength(a: string[], b: string[], prefix: number): number {
-  const limit = Math.min(a.length, b.length) - prefix;
+function commonSuffixRange(
+  a: string[],
+  aStart: number,
+  aEnd: number,
+  b: string[],
+  bStart: number,
+  bEnd: number,
+  prefix: number,
+): number {
+  const limit = Math.min(aEnd - aStart, bEnd - bStart) - prefix;
   let i = 0;
-  while (i < limit && a[a.length - 1 - i] === b[b.length - 1 - i]) i += 1;
+  while (i < limit && a[aEnd - 1 - i] === b[bEnd - 1 - i]) i += 1;
   return i;
+}
+
+/**
+ * Extracts Longest Increasing Subsequence anchors over lines that appear
+ * exactly once in both `a[aStart..aEnd)` and `b[bStart..bEnd)` (patience diff).
+ */
+function findPatienceAnchors(
+  a: string[],
+  aStart: number,
+  aEnd: number,
+  b: string[],
+  bStart: number,
+  bEnd: number,
+): { aIndices: number[]; bIndices: number[] } {
+  const n = aEnd - aStart;
+  const m = bEnd - bStart;
+  if (n < 8 || m < 8) return { aIndices: [], bIndices: [] };
+
+  const aPos = new Map<string, number>();
+  for (let i = aStart; i < aEnd; i += 1) {
+    const line = a[i];
+    aPos.set(line, aPos.has(line) ? -1 : i);
+  }
+
+  const bPosForA = new Int32Array(n).fill(-1);
+  for (let j = bStart; j < bEnd; j += 1) {
+    const aIdx = aPos.get(b[j]);
+    if (aIdx === undefined || aIdx < 0) continue;
+    const slot = aIdx - aStart;
+    bPosForA[slot] = bPosForA[slot] === -1 ? j : -2;
+  }
+
+  const candA: number[] = [];
+  const candB: number[] = [];
+  for (let slot = 0; slot < n; slot += 1) {
+    const bIdx = bPosForA[slot];
+    if (bIdx >= 0) {
+      candA.push(aStart + slot);
+      candB.push(bIdx);
+    }
+  }
+
+  const kLen = candA.length;
+  if (kLen === 0) return { aIndices: [], bIndices: [] };
+
+  const tailsIdx: number[] = [];
+  const prev = new Int32Array(kLen);
+  for (let i = 0; i < kLen; i += 1) {
+    const val = candB[i];
+    let lo = 0;
+    let hi = tailsIdx.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (candB[tailsIdx[mid]] < val) lo = mid + 1;
+      else hi = mid;
+    }
+    prev[i] = lo > 0 ? tailsIdx[lo - 1] : -1;
+    tailsIdx[lo] = i;
+  }
+
+  const lisLen = tailsIdx.length;
+  const aIndices = new Array<number>(lisLen);
+  const bIndices = new Array<number>(lisLen);
+  let curr = tailsIdx[lisLen - 1];
+  for (let pos = lisLen - 1; pos >= 0; pos -= 1) {
+    aIndices[pos] = candA[curr];
+    bIndices[pos] = candB[curr];
+    curr = prev[curr];
+  }
+  return { aIndices, bIndices };
 }
 
 /**
@@ -50,6 +136,7 @@ function findMiddleSnake(
   vf: Int32Array,
   vb: Int32Array,
   maxD: number,
+  reportMaxEdits: number,
 ): { x: number; y: number; u: number; v: number; d: number } {
   const n = aEnd - aStart;
   const m = bEnd - bStart;
@@ -128,7 +215,7 @@ function findMiddleSnake(
   }
 
   throw new DiffLimitError(
-    `Inputs differ by more than ${maxD * 2} edits; trim or compare smaller sections.`,
+    `Inputs differ by more than ${reportMaxEdits} edits; trim or compare smaller sections.`,
   );
 }
 
@@ -142,6 +229,7 @@ function myersRecurse(
   vf: Int32Array,
   vb: Int32Array,
   maxD: number,
+  reportMaxEdits: number,
   out: DiffLine[],
 ): void {
   const n = aEnd - aStart;
@@ -160,14 +248,25 @@ function myersRecurse(
     return;
   }
 
-  const snake = findMiddleSnake(a, aStart, aEnd, b, bStart, bEnd, vf, vb, maxD);
+  const snake = findMiddleSnake(
+    a,
+    aStart,
+    aEnd,
+    b,
+    bStart,
+    bEnd,
+    vf,
+    vb,
+    maxD,
+    reportMaxEdits,
+  );
 
   if (snake.d > 1) {
-    myersRecurse(a, aStart, snake.x, b, bStart, snake.y, vf, vb, maxD, out);
+    myersRecurse(a, aStart, snake.x, b, bStart, snake.y, vf, vb, maxD, reportMaxEdits, out);
     for (let i = snake.x; i < snake.u; i += 1) {
       out.push({ type: 'common', text: a[i] });
     }
-    myersRecurse(a, snake.u, aEnd, b, snake.v, bEnd, vf, vb, maxD, out);
+    myersRecurse(a, snake.u, aEnd, b, snake.v, bEnd, vf, vb, maxD, reportMaxEdits, out);
   } else if (m > n) {
     for (let i = aStart; i < snake.x; i += 1) {
       out.push({ type: 'common', text: a[i] });
@@ -216,22 +315,24 @@ function normalizeDiffOrder(lines: DiffLine[]): DiffLine[] {
       else adds.push(lines[i]);
       i += 1;
     }
-    result.push(...removes, ...adds);
+    for (let j = 0; j < removes.length; j += 1) result.push(removes[j]);
+    for (let j = 0; j < adds.length; j += 1) result.push(adds[j]);
   }
   return result;
 }
 
 /**
- * Line-based linear-space Myers diff with common prefix/suffix trimming.
- * Throws `DiffLimitError` if the edit distance exceeds `maxEdits`.
+ * Line-based linear-space Myers diff with common prefix/suffix trimming and
+ * patience unique-line anchor splitting. Enforces `maxEdits` cumulatively
+ * across all anchor-split hunks, throwing `DiffLimitError` if exceeded.
  */
 export function diffLines(
   a: string[],
   b: string[],
   maxEdits = MAX_DIFF_EDITS,
 ): DiffLine[] {
-  const prefix = commonPrefixLength(a, b);
-  const suffix = commonSuffixLength(a, b, prefix);
+  const prefix = commonPrefixRange(a, 0, a.length, b, 0, b.length);
+  const suffix = commonSuffixRange(a, 0, a.length, b, 0, b.length, prefix);
 
   const aEnd = a.length - suffix;
   const bEnd = b.length - suffix;
@@ -244,19 +345,134 @@ export function diffLines(
   const midN = aEnd - prefix;
   const midM = bEnd - prefix;
   if (midN === 0) {
+    if (midM > maxEdits) {
+      throw new DiffLimitError(
+        `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+      );
+    }
     for (let j = prefix; j < bEnd; j += 1) {
       out.push({ type: 'add', text: b[j] });
     }
   } else if (midM === 0) {
+    if (midN > maxEdits) {
+      throw new DiffLimitError(
+        `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+      );
+    }
     for (let i = prefix; i < aEnd; i += 1) {
       out.push({ type: 'remove', text: a[i] });
     }
   } else {
-    const maxD = Math.max(1, Math.min(Math.ceil((midN + midM) / 2), Math.ceil(maxEdits / 2)));
-    const size = 2 * maxD + 3;
-    const vf = new Int32Array(size);
-    const vb = new Int32Array(size);
-    myersRecurse(a, prefix, aEnd, b, prefix, bEnd, vf, vb, maxD, out);
+    const anchors = findPatienceAnchors(a, prefix, aEnd, b, prefix, bEnd);
+    const overallMaxD = Math.max(
+      1,
+      Math.min(Math.ceil((midN + midM) / 2), Math.ceil(maxEdits / 2)),
+    );
+    let vf: Int32Array | null = null;
+    let vb: Int32Array | null = null;
+    let remainingEdits = maxEdits;
+
+    const anchorCount = anchors.aIndices.length;
+    let curA = prefix;
+    let curB = prefix;
+
+    for (let s = 0; s <= anchorCount; s += 1) {
+      const nextA = s < anchorCount ? anchors.aIndices[s] : aEnd;
+      const nextB = s < anchorCount ? anchors.bIndices[s] : bEnd;
+
+      const segPrefix = commonPrefixRange(a, curA, nextA, b, curB, nextB);
+      const segSuffix = commonSuffixRange(
+        a,
+        curA,
+        nextA,
+        b,
+        curB,
+        nextB,
+        segPrefix,
+      );
+
+      for (let i = curA; i < curA + segPrefix; i += 1) {
+        out.push({ type: 'common', text: a[i] });
+      }
+
+      const midAStart = curA + segPrefix;
+      const midAEnd = nextA - segSuffix;
+      const midBStart = curB + segPrefix;
+      const midBEnd = nextB - segSuffix;
+      const segN = midAEnd - midAStart;
+      const segM = midBEnd - midBStart;
+
+      if (segN === 0 && segM > 0) {
+        if (segM > remainingEdits) {
+          throw new DiffLimitError(
+            `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+          );
+        }
+        remainingEdits -= segM;
+        for (let j = midBStart; j < midBEnd; j += 1) {
+          out.push({ type: 'add', text: b[j] });
+        }
+      } else if (segM === 0 && segN > 0) {
+        if (segN > remainingEdits) {
+          throw new DiffLimitError(
+            `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+          );
+        }
+        remainingEdits -= segN;
+        for (let i = midAStart; i < midAEnd; i += 1) {
+          out.push({ type: 'remove', text: a[i] });
+        }
+      } else if (segN > 0 && segM > 0) {
+        if (remainingEdits <= 0 || Math.abs(segN - segM) > remainingEdits) {
+          throw new DiffLimitError(
+            `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+          );
+        }
+        if (!vf || !vb) {
+          const size = 2 * overallMaxD + 3;
+          vf = new Int32Array(size);
+          vb = new Int32Array(size);
+        }
+        const subMaxD = Math.max(
+          1,
+          Math.min(Math.ceil((segN + segM) / 2), Math.ceil(remainingEdits / 2)),
+        );
+        const outStart = out.length;
+        myersRecurse(
+          a,
+          midAStart,
+          midAEnd,
+          b,
+          midBStart,
+          midBEnd,
+          vf,
+          vb,
+          subMaxD,
+          maxEdits,
+          out,
+        );
+        let usedEdits = 0;
+        for (let k = outStart; k < out.length; k += 1) {
+          if (out[k].type !== 'common') usedEdits += 1;
+        }
+        if (usedEdits > remainingEdits) {
+          throw new DiffLimitError(
+            `Inputs differ by more than ${maxEdits} edits; trim or compare smaller sections.`,
+          );
+        }
+        remainingEdits -= usedEdits;
+      }
+
+      for (let i = midAEnd; i < nextA; i += 1) {
+        out.push({ type: 'common', text: a[i] });
+      }
+
+      if (s < anchorCount) {
+        out.push({ type: 'common', text: a[nextA] });
+        curA = nextA + 1;
+        curB = nextB + 1;
+      }
+    }
   }
 
   for (let i = aEnd; i < a.length; i += 1) {
@@ -362,7 +578,8 @@ const tool: ToolModule = {
       default: false,
     },
   ],
-  transform: diffText,
+  transform: (input, options, secondary) =>
+    runDiffInWorker(input, options, secondary, diffText),
 };
 
 export default tool;

@@ -29,6 +29,14 @@ describe('stripHtmlTags', () => {
     if (result.status === 'ok') expect(result.output).toBe('AB \u00a0C');
   });
 
+  test('out-of-range numeric entities do not throw RangeError', () => {
+    const result = stripHtmlTags('<p>&#x110000; &#99999999;</p>', {});
+    expect(result).toEqual({
+      status: 'ok',
+      output: '&#x110000; &#99999999;',
+    });
+  });
+
   test('empty input errors', () => {
     expect(stripHtmlTags('  ', {}).status).toBe('error');
   });

@@ -16,8 +16,21 @@ type ParseResult =
   | { ok: true; data: Record<string, unknown> }
   | { ok: false; result: TransformResult };
 
+function setOwnProp(
+  target: Record<string, unknown>,
+  key: string,
+  value: unknown,
+): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+}
+
 function parseIni(input: string): ParseResult {
-  const root: Record<string, unknown> = {};
+  const root = Object.create(null) as Record<string, unknown>;
   let current: Record<string, unknown> = root;
   const lines = input.split('\n');
   for (let i = 0; i < lines.length; i += 1) {
@@ -26,12 +39,12 @@ function parseIni(input: string): ParseResult {
     const section = /^\[([^\]]+)\]$/.exec(line);
     if (section) {
       const name = section[1].trim();
-      const existing = root[name];
+      const existing = Object.hasOwn(root, name) ? root[name] : undefined;
       current =
         existing !== null && typeof existing === 'object' && !Array.isArray(existing)
           ? (existing as Record<string, unknown>)
-          : {};
-      root[name] = current;
+          : (Object.create(null) as Record<string, unknown>);
+      setOwnProp(root, name, current);
       continue;
     }
     const eq = line.indexOf('=');
@@ -51,12 +64,12 @@ function parseIni(input: string): ParseResult {
       (raw.startsWith("'") && raw.endsWith("'") && raw.length >= 2)
     ) {
       raw = raw.slice(1, -1);
-      current[key] = raw;
+      setOwnProp(current, key, raw);
     } else {
       // Strip trailing inline comment introduced by space + ';' or '#'.
       const commentAt = Math.max(raw.indexOf(' ;'), raw.indexOf(' #'));
       if (commentAt > 0) raw = raw.slice(0, commentAt).trim();
-      current[key] = coerceScalar(raw);
+      setOwnProp(current, key, coerceScalar(raw));
     }
   }
   return { ok: true, data: root };

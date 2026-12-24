@@ -33,4 +33,15 @@ describe('minifyCss', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('preserves required spaces around + inside calc() while stripping selector combinator spaces', () => {
+    const result = minifyCss(
+      '.parent > .child + .sib ~ .last { width: calc(10px + 5px); height: calc(100% - 2rem); }',
+      {},
+    );
+    expect(result).toEqual({
+      status: 'ok',
+      output: '.parent>.child+.sib~.last{width:calc(10px + 5px);height:calc(100% - 2rem)}',
+    });
+  });
 });

@@ -91,14 +91,25 @@ export function convertTimezone(
   }
 
   const [, y, mo, d, h, mi, s] = match;
-  const wallAsUtc = Date.UTC(
-    Number(y),
-    Number(mo) - 1,
-    Number(d),
-    Number(h),
-    Number(mi),
-    Number(s ?? 0),
-  );
+  const year = Number(y);
+  const month = Number(mo);
+  const day = Number(d);
+  const hour = Number(h);
+  const minute = Number(mi);
+  const second = Number(s ?? 0);
+  if (hour > 23 || minute > 59 || second > 59) {
+    return fail(`Invalid time "${text}"`);
+  }
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  const wallCheck = new Date(wallAsUtc);
+  if (
+    !Number.isFinite(wallAsUtc) ||
+    wallCheck.getUTCFullYear() !== year ||
+    wallCheck.getUTCMonth() !== month - 1 ||
+    wallCheck.getUTCDate() !== day
+  ) {
+    return fail(`Invalid date "${text}"`);
+  }
 
   // Solve epoch such that formatInZone(epoch, fromZone) == wall time.
   let epoch = wallAsUtc - zoneOffsetMs(wallAsUtc, fromZone);

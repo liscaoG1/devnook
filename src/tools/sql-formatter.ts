@@ -1,4 +1,4 @@
-import { format } from 'sql-formatter';
+import { formatDialect, sql } from 'sql-formatter';
 import type { ToolModule, ToolOptions, TransformResult } from './types';
 
 export function formatSql(input: string, options: ToolOptions): TransformResult {
@@ -9,8 +9,8 @@ export function formatSql(input: string, options: ToolOptions): TransformResult 
   try {
     return {
       status: 'ok',
-      output: format(input, {
-        language: 'sql',
+      output: formatDialect(input, {
+        dialect: sql,
         keywordCase: uppercase ? 'upper' : 'lower',
       }),
     };

@@ -1,5 +1,13 @@
-import { describe, expect, test } from 'vitest';
-import { regexSplitExtract } from './regex-split-extract';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { resetDiffWorkerForTests } from './diffTask';
+import tool, { regexSplitExtract } from './regex-split-extract';
+import { resetRegexWorkerForTests } from './regexTask';
+
+afterEach(() => {
+  resetDiffWorkerForTests();
+  resetRegexWorkerForTests();
+  vi.unstubAllGlobals();
+});
 
 describe('regexSplitExtract', () => {
   test('split mode breaks text on the pattern', () => {
@@ -52,5 +60,51 @@ describe('regexSplitExtract', () => {
     expect(
       regexSplitExtract('abc', { pattern: '', flags: 'g', mode: 'split' }).status,
     ).toBe('error');
+  });
+
+  test('advances safely on zero-length matches without infinite loops', () => {
+    const result = regexSplitExtract('ab', {
+      pattern: 'a*',
+      flags: 'g',
+      mode: 'matches',
+    });
+    expect(result).toEqual({ status: 'ok', output: 'a\n\n' });
+
+    const lookahead = regexSplitExtract('a1b2', {
+      pattern: '(?=(\\d))',
+      flags: '',
+      mode: 'groups',
+    });
+    expect(lookahead).toEqual({ status: 'ok', output: '1\n2' });
+  });
+
+  test('offloads tool.transform to regex worker and terminates on ReDoS timeout', async () => {
+    const terminated = vi.fn();
+    class FakeWorker {
+      addEventListener(): void {
+        // intentionally silent to trigger timeout
+      }
+      postMessage(): void {
+        // no-op
+      }
+      terminate(): void {
+        terminated();
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker);
+
+    const result = await tool.transform(`${'a'.repeat(30)}!`, {
+      pattern: '(a+)+$',
+      flags: 'g',
+      mode: 'matches',
+      timeoutMs: 100,
+    });
+
+    expect(terminated).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.error.message).toMatch(/timed out/i);
+    }
   });
 });

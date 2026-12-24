@@ -12,7 +12,12 @@ function error(message: string, line?: number): TransformResult {
 }
 
 function lineAt(input: string, index: number): number {
-  return input.slice(0, index).split('\n').length;
+  let line = 1;
+  const limit = Math.min(index, input.length);
+  for (let i = 0; i < limit; i += 1) {
+    if (input.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
 }
 
 function tagName(raw: string, start: number): string {

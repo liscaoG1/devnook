@@ -34,4 +34,16 @@ describe('numberToWords', () => {
     expect(numberToWords('abc').status).toBe('error');
     expect(numberToWords('  ').status).toBe('error');
   });
+
+  test('supports scales through decillion and errors beyond decillion', () => {
+    expect(numberToWords('1' + '0'.repeat(21))).toEqual({
+      status: 'ok',
+      output: 'one sextillion',
+    });
+    expect(numberToWords('1' + '0'.repeat(33))).toEqual({
+      status: 'ok',
+      output: 'one decillion',
+    });
+    expect(numberToWords('1' + '0'.repeat(36)).status).toBe('error');
+  });
 });

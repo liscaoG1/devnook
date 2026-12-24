@@ -45,4 +45,16 @@ describe('convertIni', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('does not pollute Object.prototype on [__proto__] section or key', () => {
+    const result = convertIni('[__proto__]\npolluted = yes\n__proto__ = nested', {
+      direction: 'ini-to-json',
+    });
+    expect(result.status).toBe('ok');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    if (result.status === 'ok') {
+      expect(result.output).toContain('"__proto__"');
+      expect(result.output).toContain('"polluted": "yes"');
+    }
+  });
 });

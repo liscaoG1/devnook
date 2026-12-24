@@ -38,6 +38,14 @@ describe('explainCron', () => {
     }
   });
 
+  test('numeric range formats as "through"', () => {
+    const result = explainCron('0 9-17 * * *');
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toContain('9 through 17');
+    }
+  });
+
   test('Feb 29 schedule lands in the next leap year', () => {
     const result = explainCron('0 0 29 2 *');
     expect(result.status).toBe('ok');

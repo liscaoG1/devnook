@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { inspectJwt } from './jwt-inspector';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import jwtTool, { inspectJwt } from './jwt-inspector';
 import type { ToolOptions } from './types';
 
 const opts = (overrides: Partial<ToolOptions> = {}): ToolOptions => ({
@@ -203,5 +203,33 @@ describe('inspectJwt', () => {
     const token = makeToken({ alg: 'RS256' }, { sub: 'a', exp: 2000 });
     const privPem = '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----';
     expect(await outputOf(token, { secret: privPem })).toContain('PUBLIC KEY');
+  });
+
+  describe('nowSeconds dynamic evaluation', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test('uses current Date.now() when nowSeconds is blank default and respects explicit 0', async () => {
+      const nowOption = jwtTool.options.find((o) => o.key === 'nowSeconds');
+      expect(nowOption?.kind).toBe('text');
+      expect(nowOption?.default).toBe('');
+
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2_500_000)); // 2500s
+      const token = makeToken({ alg: 'none' }, { sub: 'a', exp: 2000 });
+
+      const blankRes = await inspectJwt(token, { secret: '', nowSeconds: '' });
+      expect(blankRes.status).toBe('ok');
+      if (blankRes.status === 'ok') {
+        expect(blankRes.output).toContain('EXPIRED 500s ago');
+      }
+
+      const zeroRes = await inspectJwt(token, { secret: '', nowSeconds: 0 });
+      expect(zeroRes.status).toBe('ok');
+      if (zeroRes.status === 'ok') {
+        expect(zeroRes.output).toContain('Valid, expires in 2000s');
+      }
+    });
   });
 });

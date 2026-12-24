@@ -245,7 +245,13 @@ export async function inspectJwt(
     };
   }
 
-  const nowSeconds = Number(options.nowSeconds);
+  const rawNow = options.nowSeconds;
+  const nowSeconds =
+    rawNow === undefined ||
+    rawNow === null ||
+    (typeof rawNow === 'string' && rawNow.trim() === '')
+      ? Number.NaN
+      : Number(rawNow);
   const now = Number.isFinite(nowSeconds)
     ? nowSeconds
     : Math.floor(Date.now() / 1000);
@@ -339,9 +345,9 @@ const tool: ToolModule = {
     },
     {
       key: 'nowSeconds',
-      label: 'Now (Unix seconds)',
-      kind: 'number',
-      default: Math.floor(Date.now() / 1000),
+      label: 'Now (Unix seconds, blank = current time)',
+      kind: 'text',
+      default: '',
     },
   ],
   transform: inspectJwt,
