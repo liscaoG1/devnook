@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://liscaoG1.github.io/devnook/sitemap.xml
