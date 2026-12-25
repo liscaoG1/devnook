@@ -1,6 +1,6 @@
 import { groupByCategory, getCategoryMeta, type CategoryGroup } from './app/categories';
 import { TOOLS, type RegistryEntry } from './app/registry';
-import { parseAppRoute, type AppRoute } from './app/routes';
+import { parseAppLocation, type AppRoute } from './app/routes';
 import { createSessionCache, type SessionLike } from './app/sessions';
 import { createStore, type PipelineStep } from './app/store';
 import { createToolLoader } from './app/toolLoader';
@@ -1063,10 +1063,24 @@ function boot(app: HTMLElement): void {
     homeFavoritesSection = null;
     main.replaceChildren();
 
-    const route = parseAppRoute(window.location.hash, TOOL_IDS);
+    const route = parseAppLocation(
+      window.location.pathname,
+      window.location.hash,
+      TOOL_IDS,
+      import.meta.env.BASE_URL,
+    );
     currentRoute = route;
     const entry =
       route.kind === 'tool' ? TOOLS_BY_ID.get(route.id) : undefined;
+    if (entry) {
+      document.title = `${entry.name} — DevNook`;
+    } else if (route.kind === 'pipelines') {
+      document.title = 'Saved Pipelines — DevNook';
+    } else if (route.kind === 'all-tools') {
+      document.title = 'All Tools — DevNook';
+    } else {
+      document.title = 'DevNook — Developer tools';
+    }
     const routeKey = route.kind === 'tool' ? `tool:${route.id ?? ''}` : route.kind;
     const routeChanged = lastRouteKey !== null && lastRouteKey !== routeKey;
     lastRouteKey = routeKey;

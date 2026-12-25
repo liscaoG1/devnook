@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseAppRoute } from './routes';
+import { parseAppLocation, parseAppRoute } from './routes';
 
 const ids = ['json-formatter', 'jwt-inspector'];
 
@@ -39,6 +39,21 @@ describe('parseAppRoute', () => {
   test('reserved view names win over same-named tools', () => {
     expect(parseAppRoute('#/favorites', ['favorites'])).toEqual({
       kind: 'favorites',
+    });
+  });
+
+  test('resolves clean path routes when hash is empty', () => {
+    expect(parseAppLocation('/devnook/', '', ids, '/devnook/')).toEqual({ kind: 'home' });
+    expect(parseAppLocation('/devnook/tools/json-formatter/', '', ids, '/devnook/')).toEqual({
+      kind: 'tool',
+      id: 'json-formatter',
+    });
+    expect(parseAppLocation('/devnook/pipelines/', '', ids, '/devnook/')).toEqual({
+      kind: 'pipelines',
+    });
+    expect(parseAppLocation('/devnook/tools/json-formatter/', '#/jwt-inspector', ids, '/devnook/')).toEqual({
+      kind: 'tool',
+      id: 'jwt-inspector',
     });
   });
 });
