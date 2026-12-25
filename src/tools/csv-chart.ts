@@ -120,8 +120,12 @@ export function csvToChart(
   }
 
   const title = String(options.title ?? '');
-  const maxPos = Math.max(0, ...points.map((p) => p.value));
-  const minNeg = Math.min(0, ...points.map((p) => p.value));
+  let maxPos = 0;
+  let minNeg = 0;
+  for (const p of points) {
+    if (p.value > maxPos) maxPos = p.value;
+    if (p.value < minNeg) minNeg = p.value;
+  }
   const range = maxPos - minNeg;
   const zeroY =
     range > 0 ? PLOT_TOP + (maxPos / range) * PLOT_HEIGHT : PLOT_BOTTOM;

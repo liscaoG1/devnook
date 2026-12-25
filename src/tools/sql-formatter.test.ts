@@ -28,4 +28,16 @@ describe('formatSql', () => {
   test('errors on empty input', () => {
     expect(formatSql('   ', opts()).status).toBe('error');
   });
+
+  test('formats complex joins and CTEs with standard SQL dialect', () => {
+    const result = formatSql(
+      'with cte as (select id, name from users) select c.id, o.total from cte c join orders o on o.user_id = c.id where o.total > 10',
+      opts(),
+    );
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.output).toContain('WITH');
+    expect(result.output).toContain('JOIN');
+    expect(result.output).toContain('WHERE');
+  });
 });

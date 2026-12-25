@@ -8,24 +8,24 @@ export interface CssSegment {
 /** Splits CSS into code / string / comment segments (strings stay intact). */
 export function scanCss(input: string): CssSegment[] {
   const segments: CssSegment[] = [];
-  let code = '';
+  let codeStart = 0;
   let i = 0;
-  const flush = (): void => {
-    if (code !== '') {
-      segments.push({ kind: 'code', raw: code });
-      code = '';
+  const flush = (end: number): void => {
+    if (end > codeStart) {
+      segments.push({ kind: 'code', raw: input.slice(codeStart, end) });
     }
   };
   while (i < input.length) {
     const ch = input[i];
     if (ch === '/' && input[i + 1] === '*') {
-      flush();
+      flush(i);
       const end = input.indexOf('*/', i + 2);
       const stop = end === -1 ? input.length : end + 2;
       segments.push({ kind: 'comment', raw: input.slice(i, stop) });
       i = stop;
+      codeStart = i;
     } else if (ch === '"' || ch === "'") {
-      flush();
+      flush(i);
       let j = i + 1;
       while (j < input.length && input[j] !== ch) {
         if (input[j] === '\\') j += 1;
@@ -34,12 +34,12 @@ export function scanCss(input: string): CssSegment[] {
       const stop = Math.min(j + 1, input.length);
       segments.push({ kind: 'string', raw: input.slice(i, stop) });
       i = stop;
+      codeStart = i;
     } else {
-      code += ch;
       i += 1;
     }
   }
-  flush();
+  flush(i);
   return segments;
 }
 
@@ -77,27 +77,42 @@ export function formatCss(input: string, _options: ToolOptions): TransformResult
       buffer.push(segment);
       continue;
     }
-    let code = segment.raw;
-    while (code.length > 0) {
-      const candidates = [
-        { idx: code.indexOf('{'), ch: '{' },
-        { idx: code.indexOf('}'), ch: '}' },
-        { idx: code.indexOf(';'), ch: ';' },
-      ].filter((c) => c.idx !== -1);
-      if (candidates.length === 0) {
-        buffer.push({ kind: 'code', raw: code });
+    const code = segment.raw;
+    let pos = 0;
+    let nextOpen = code.indexOf('{', pos);
+    let nextClose = code.indexOf('}', pos);
+    let nextSemi = code.indexOf(';', pos);
+    while (pos < code.length) {
+      let nextIdx = -1;
+      let nextCh = '';
+      if (nextOpen !== -1) {
+        nextIdx = nextOpen;
+        nextCh = '{';
+      }
+      if (nextClose !== -1 && (nextIdx === -1 || nextClose < nextIdx)) {
+        nextIdx = nextClose;
+        nextCh = '}';
+      }
+      if (nextSemi !== -1 && (nextIdx === -1 || nextSemi < nextIdx)) {
+        nextIdx = nextSemi;
+        nextCh = ';';
+      }
+      if (nextIdx === -1) {
+        buffer.push({ kind: 'code', raw: pos === 0 ? code : code.slice(pos) });
         break;
       }
-      candidates.sort((a, b) => a.idx - b.idx);
-      const next = candidates[0];
-      if (next.idx > 0) {
-        buffer.push({ kind: 'code', raw: code.slice(0, next.idx) });
+      if (nextIdx > pos) {
+        buffer.push({ kind: 'code', raw: code.slice(pos, nextIdx) });
       }
-      if (next.ch === '{') {
+      if (nextCh === '{') {
         flushLine(' {', false);
         depth += 1;
-      } else if (next.ch === ';') {
+        pos = nextIdx + 1;
+        nextOpen = code.indexOf('{', pos);
+      } else if (nextCh === ';') {
         flushLine(';', true);
+        pos = nextIdx + 1;
+        nextSemi = code.indexOf(';', pos);
       } else {
         // '}' — flush any pending declaration first, with its semicolon.
         const pending = renderBuffer(true);
@@ -109,8 +124,9 @@ export function formatCss(input: string, _options: ToolOptions): TransformResult
           return { status: 'error', error: { message: 'Unbalanced closing brace' } };
         }
         lines.push(`${'  '.repeat(depth)}}`);
+        pos = nextIdx + 1;
+        nextClose = code.indexOf('}', pos);
       }
-      code = code.slice(next.idx + 1);
     }
   }
   if (depth !== 0) {

@@ -133,6 +133,7 @@ export function createSortableTable<T>(
     ? { ...options.initialSort }
     : null;
   let rowElements = new Map<string, HTMLTableRowElement>();
+  let hadEmptyRow = false;
 
   const table = document.createElement('table');
   table.className = 'jk-table';
@@ -223,12 +224,14 @@ export function createSortableTable<T>(
     if (displayRows.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.className = 'jk-table-empty';
+      td.className = hadEmptyRow ? 'jk-table-empty is-steady' : 'jk-table-empty';
+      hadEmptyRow = true;
       td.colSpan = options.columns.length;
       td.textContent = options.emptyMessage ?? 'No rows to show.';
       tr.appendChild(td);
       tbody.appendChild(tr);
     } else {
+      hadEmptyRow = false;
       for (const row of displayRows) {
         const key = options.rowKey(row);
         const tr = document.createElement('tr');
@@ -311,14 +314,22 @@ export function createTableDetail(
   element.append(heading, body);
 
   function setContent(content: Node | string | null): void {
-    body.replaceChildren();
     if (content === null || content === '') {
+      const existing = body.firstElementChild;
+      if (
+        existing?.classList.contains('jk-table-detail-empty') &&
+        existing.textContent === emptyMessage
+      ) {
+        return;
+      }
+      body.replaceChildren();
       const empty = document.createElement('p');
       empty.className = 'jk-table-detail-empty';
       empty.textContent = emptyMessage;
       body.appendChild(empty);
       return;
     }
+    body.replaceChildren();
     if (typeof content === 'string') {
       const text = document.createElement('p');
       text.className = 'jk-table-detail-text';

@@ -48,4 +48,19 @@ describe('minifyHtml', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('preserves < inside script and style bodies verbatim', () => {
+    const result = minifyHtml('<div>\n  <script>if (a < b) run();</script>\n  <style>.a > .b { content: "<"; }</style>\n</div>', {});
+    expect(result).toEqual({
+      status: 'ok',
+      output: '<div><script>if (a < b) run();</script><style>.a > .b { content: "<"; }</style></div>',
+    });
+  });
+
+  test('unclosed script returns Unclosed element <script>', () => {
+    expect(minifyHtml('<script>if (a < b) run();', {})).toEqual({
+      status: 'error',
+      error: { message: 'Unclosed element <script>' },
+    });
+  });
 });

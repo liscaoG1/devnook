@@ -28,8 +28,9 @@ describe('splitCidr', () => {
     }
   });
 
-  test('invalid CIDR and empty input error', () => {
+  test('invalid CIDR, extra slash segments, and empty input error', () => {
     expect(splitCidr('999.0.0.0/24', { newPrefix: 26 }).status).toBe('error');
+    expect(splitCidr('192.168.1.0/24/99', { newPrefix: 26 }).status).toBe('error');
     expect(splitCidr('  ', { newPrefix: 26 }).status).toBe('error');
   });
 });

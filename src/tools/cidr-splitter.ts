@@ -8,9 +8,13 @@ function fail(message: string): TransformResult {
 export function splitCidr(input: string, options: ToolOptions): TransformResult {
   const text = input.trim();
   if (text === '') return fail('Input is empty');
-  const [ipText, prefixText] = text.split('/');
+  const parts = text.split('/');
+  if (parts.length !== 2) {
+    return fail('Expected IPv4 CIDR like 192.168.1.0/24');
+  }
+  const [ipText, prefixText] = parts;
   const ip = parseIpv4(ipText);
-  if (ip === null || prefixText === undefined || !/^\d+$/.test(prefixText)) {
+  if (ip === null || !/^\d+$/.test(prefixText)) {
     return fail('Expected IPv4 CIDR like 192.168.1.0/24');
   }
   const prefix = Number(prefixText);

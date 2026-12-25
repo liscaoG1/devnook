@@ -92,7 +92,9 @@ interface CategoryElement {
   root: HTMLElement;
   toggle: HTMLButtonElement;
   list: HTMLUListElement;
-  toolLinks: HTMLAnchorElement[];
+  tools: readonly RegistryEntry[];
+  populated: boolean;
+  toolLinks: Map<string, HTMLAnchorElement>;
 }
 
 /**
@@ -141,12 +143,37 @@ export function createAppShell(
     { route: 'favorites', label: 'Favorites', icon: 'star' },
     { route: 'recent', label: 'Recent', icon: 'clock' },
   ];
+  const sideLinks: HTMLAnchorElement[] = [];
   for (const item of primaryItems) {
     const link = element('a', 'jk-side-nav-item');
     link.href = item.route === 'home' ? '#/' : `#/${item.route}`;
     link.dataset.route = item.route;
     link.append(createIcon(item.icon, 17), element('span', '', item.label));
     sideNav.appendChild(link);
+    sideLinks.push(link);
+  }
+
+  const toolsById = new Map<string, RegistryEntry>(
+    options.tools.map((tool) => [tool.id, tool]),
+  );
+
+  function populateCategory(category: CategoryElement): void {
+    if (category.populated) return;
+    category.populated = true;
+    const target: Node =
+      typeof document.createDocumentFragment === 'function'
+        ? document.createDocumentFragment()
+        : category.list;
+    for (const tool of category.tools) {
+      const item = document.createElement('li');
+      const link = element('a', 'jk-side-tool-link', tool.name);
+      link.href = `#/${tool.id}`;
+      link.dataset.toolId = tool.id;
+      item.appendChild(link);
+      target.appendChild(item);
+      category.toolLinks.set(tool.id, link);
+    }
+    if (target !== category.list) category.list.appendChild(target);
   }
 
   const groupsLabel = element('p', 'jk-side-label', 'Tools');
@@ -178,30 +205,47 @@ export function createAppShell(
     const list = element('ul', 'jk-side-tool-list');
     list.id = listId;
     list.hidden = true;
-    const toolLinks: HTMLAnchorElement[] = [];
-    for (const tool of group.tools) {
-      const item = document.createElement('li');
-      const link = element('a', 'jk-side-tool-link', tool.name);
-      link.href = `#/${tool.id}`;
-      link.dataset.toolId = tool.id;
-      if (options.onPrefetchTool) {
-        link.addEventListener('pointerenter', () => options.onPrefetchTool?.(tool));
-        link.addEventListener('focus', () => options.onPrefetchTool?.(tool));
-      }
-      item.appendChild(link);
-      list.appendChild(item);
-      toolLinks.push(link);
-    }
+    const category: CategoryElement = {
+      root,
+      toggle,
+      list,
+      tools: group.tools,
+      populated: false,
+      toolLinks: new Map(),
+    };
 
     toggle.addEventListener('click', () => {
       const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      if (!expanded) populateCategory(category);
       toggle.setAttribute('aria-expanded', String(!expanded));
       list.hidden = expanded;
     });
 
     root.append(toggle, list);
     groupsRoot.appendChild(root);
-    categoryElements.set(group.meta.name, { root, toggle, list, toolLinks });
+    categoryElements.set(group.meta.name, category);
+  }
+
+  if (options.onPrefetchTool) {
+    const prefetchFromEvent = (event: Event): void => {
+      const target = event.target as
+        | { closest?: (sel: string) => Element | null; dataset?: DOMStringMap }
+        | null;
+      const link =
+        typeof target?.closest === 'function'
+          ? (target.closest('a.jk-side-tool-link') as HTMLElement | null)
+          : target?.dataset?.toolId !== undefined
+            ? (target as unknown as HTMLElement)
+            : null;
+      const id = link?.dataset?.toolId;
+      if (!id) return;
+      const entry = toolsById.get(id);
+      if (entry) options.onPrefetchTool?.(entry);
+    };
+    groupsRoot.addEventListener('pointerenter', prefetchFromEvent, {
+      capture: true,
+    });
+    groupsRoot.addEventListener('focusin', prefetchFromEvent);
   }
 
   sidebarBody.append(sidebarSearch, sideNav, groupsLabel, groupsRoot);
@@ -236,17 +280,56 @@ export function createAppShell(
   const localPill = element('span', 'jk-local-pill', 'Local');
   localPill.title = 'Everything runs in this browser';
 
+  const reducedMotionQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+
+  const triggerSwitchPulse = (
+    button: HTMLButtonElement,
+    timerRef: { id: ReturnType<typeof setTimeout> | undefined },
+  ): void => {
+    if (reducedMotionQuery?.matches) return;
+    if (timerRef.id !== undefined) clearTimeout(timerRef.id);
+    button.classList.remove('is-switching');
+    const activate = (): void => {
+      button.classList.add('is-switching');
+      timerRef.id = setTimeout(() => {
+        button.classList.remove('is-switching');
+        timerRef.id = undefined;
+      }, 220);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(activate);
+    } else {
+      activate();
+    }
+  };
+
   const themeButton = element('button', 'jk-theme-button');
   themeButton.type = 'button';
+  const themePulseTimer: { id: ReturnType<typeof setTimeout> | undefined } = {
+    id: undefined,
+  };
   let theme = options.initialTheme;
+  const darkQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
 
   function applyTheme(): void {
-    if (theme === 'system') {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.dataset.theme = theme;
-    }
+    const resolved =
+      theme === 'system'
+        ? darkQuery?.matches
+          ? 'dark'
+          : 'light'
+        : theme;
+    document.documentElement.dataset.theme = resolved;
   }
+
+  darkQuery?.addEventListener?.('change', () => {
+    if (theme === 'system') applyTheme();
+  });
 
   function syncThemeButton(): void {
     const iconName: IconName =
@@ -268,6 +351,7 @@ export function createAppShell(
     theme = THEMES[(index + 1) % THEMES.length];
     applyTheme();
     syncThemeButton();
+    triggerSwitchPulse(themeButton, themePulseTimer);
     options.onThemeChange?.(theme);
   });
   applyTheme();
@@ -277,6 +361,9 @@ export function createAppShell(
   let density = options.initialDensity === 'compact' ? 'compact' : 'comfortable';
   const densityButton = element('button', 'jk-density-button');
   densityButton.type = 'button';
+  const densityPulseTimer: { id: ReturnType<typeof setTimeout> | undefined } = {
+    id: undefined,
+  };
   const applyDensity = (): void => {
     container.classList.toggle('jk-density-compact', density === 'compact');
     densityButton.setAttribute('aria-pressed', String(density === 'compact'));
@@ -290,6 +377,7 @@ export function createAppShell(
   densityButton.addEventListener('click', () => {
     density = density === 'compact' ? 'comfortable' : 'compact';
     applyDensity();
+    triggerSwitchPulse(densityButton, densityPulseTimer);
     options.onDensityChange?.(density);
   });
   applyDensity();
@@ -343,13 +431,18 @@ export function createAppShell(
   backTop.title = 'Back to top';
   backTop.appendChild(createIcon('arrow-up', 18));
   backTop.addEventListener('click', () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotionQuery?.matches ?? false;
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
   });
+  let lastBackTopHidden = true;
   window.addEventListener(
     'scroll',
     () => {
-      backTop.hidden = window.scrollY <= 600;
+      const nextHidden = window.scrollY <= 600;
+      if (nextHidden !== lastBackTopHidden) {
+        lastBackTopHidden = nextHidden;
+        backTop.hidden = nextHidden;
+      }
     },
     { passive: true },
   );
@@ -358,15 +451,23 @@ export function createAppShell(
 
   // --- routing state ------------------------------------------------------
 
+  let activeNavLinks: HTMLElement[] = [];
+  let activeCategory: CategoryElement | null = null;
+  let activeToolLink: HTMLAnchorElement | null = null;
+
   function clearCurrentState(): void {
-    for (const node of container.querySelectorAll<HTMLElement>(
-      '[aria-current="page"]',
-    )) {
+    for (const node of activeNavLinks) {
       node.removeAttribute('aria-current');
     }
-    for (const category of categoryElements.values()) {
-      category.root.classList.remove('is-active');
-      for (const link of category.toolLinks) link.classList.remove('is-active');
+    activeNavLinks = [];
+    if (activeCategory) {
+      activeCategory.root.classList.remove('is-active');
+      activeCategory = null;
+    }
+    if (activeToolLink) {
+      activeToolLink.classList.remove('is-active');
+      activeToolLink.removeAttribute('aria-current');
+      activeToolLink = null;
     }
   }
 
@@ -406,11 +507,17 @@ export function createAppShell(
         ? route.kind
         : null;
     if (routeKey) {
-      for (const link of [
-        ...sideNav.querySelectorAll<HTMLAnchorElement>(`[data-route="${routeKey}"]`),
-        ...mobileLinks.filter((link) => link.dataset.route === routeKey),
-      ]) {
-        link.setAttribute('aria-current', 'page');
+      for (const link of sideLinks) {
+        if (link.dataset.route === routeKey) {
+          link.setAttribute('aria-current', 'page');
+          activeNavLinks.push(link);
+        }
+      }
+      for (const link of mobileLinks) {
+        if (link.dataset.route === routeKey) {
+          link.setAttribute('aria-current', 'page');
+          activeNavLinks.push(link);
+        }
       }
     }
 
@@ -432,14 +539,16 @@ export function createAppShell(
     if (route.kind === 'tool' && activeTool) {
       const category = categoryElements.get(activeTool.category);
       if (category) {
+        populateCategory(category);
         category.root.classList.add('is-active');
         category.toggle.setAttribute('aria-expanded', 'true');
         category.list.hidden = false;
-        for (const link of category.toolLinks) {
-          if (link.dataset.toolId === route.id) {
-            link.classList.add('is-active');
-            link.setAttribute('aria-current', 'page');
-          }
+        activeCategory = category;
+        const link = category.toolLinks.get(route.id);
+        if (link) {
+          link.classList.add('is-active');
+          link.setAttribute('aria-current', 'page');
+          activeToolLink = link;
         }
       }
     }

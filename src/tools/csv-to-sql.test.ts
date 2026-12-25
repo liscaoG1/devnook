@@ -29,4 +29,20 @@ describe('csvToSql', () => {
     expect(csvToSql('justonecell', { table: 't' }).status).toBe('error');
     expect(csvToSql('  ', { table: 't' }).status).toBe('error');
   });
+
+  test('strips BOM, preserves leading-zero and unsafe-integer strings, and handles __proto__ column', () => {
+    const result = csvToSql(
+      '\uFEFFid,zip,big,__proto__\n0,02138,9007199254740993,safe',
+      { table: 't', createTable: true },
+    );
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).not.toContain('\uFEFF');
+      expect(result.output).toContain('"id" INTEGER');
+      expect(result.output).toContain('"zip" TEXT');
+      expect(result.output).toContain('"big" TEXT');
+      expect(result.output).toContain("(0, '02138', '9007199254740993', 'safe')");
+    }
+    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+  });
 });

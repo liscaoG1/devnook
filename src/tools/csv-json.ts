@@ -11,10 +11,12 @@ function stripBom(input: string): string {
 function parseRows(
   input: string,
   delimiter: string,
+  preview?: number,
 ): { rows: string[][]; error: string | null } {
   const result = Papa.parse<string[]>(input, {
     delimiter,
     skipEmptyLines: 'greedy',
+    ...(preview !== undefined ? { preview } : {}),
   });
   if (result.errors.length > 0) {
     const [first] = result.errors;
@@ -30,7 +32,7 @@ function parseRows(
 
 function detectDelimiter(input: string): string | null {
   for (const candidate of DELIMITERS) {
-    const rows = parseRows(input, candidate).rows;
+    const rows = parseRows(input, candidate, 5).rows;
     if (rows.length > 0 && rows[0].length > 1) return candidate;
   }
   return null;
@@ -75,7 +77,12 @@ function csvToJson(input: string, delimiterOption: string): TransformResult {
   const records = dataRows.map((row) => {
     const record: Record<string, string> = {};
     header.forEach((key, index) => {
-      record[key] = row[index];
+      Object.defineProperty(record, key, {
+        value: row[index],
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
     });
     return record;
   });

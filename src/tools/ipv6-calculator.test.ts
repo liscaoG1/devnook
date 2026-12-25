@@ -39,10 +39,11 @@ describe('calculateIpv6', () => {
     }
   });
 
-  test('invalid addresses error', () => {
+  test('invalid addresses and extra slash segments error', () => {
     expect(calculateIpv6('12345::1').status).toBe('error');
     expect(calculateIpv6('gg::1').status).toBe('error');
     expect(calculateIpv6('1::2::3').status).toBe('error');
+    expect(calculateIpv6('2001:db8::/64/99').status).toBe('error');
     expect(calculateIpv6('  ').status).toBe('error');
   });
 });

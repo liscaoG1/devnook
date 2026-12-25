@@ -8,7 +8,7 @@ export function transformLines(
     return { status: 'error', error: { message: 'Input is empty' } };
   }
   const mode = String(options.mode ?? 'dedupe');
-  let lines = input.split('\n');
+  let lines = input.replace(/\r\n?/g, '\n').split('\n');
   // A trailing newline does not create a real final line.
   if (lines[lines.length - 1] === '') lines = lines.slice(0, -1);
 

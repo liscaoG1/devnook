@@ -93,13 +93,28 @@ function tokenize(input: string): Token[] {
  *   primary    := number | constant | fn '(' expression ')' | '(' expression ')'
  * Unary minus therefore binds less tightly than '^': -2^2 === -(2^2) === -4.
  */
+const MAX_DEPTH = 256;
+
 class Parser {
   private idx = 0;
+  private depth = 0;
 
   constructor(
     private readonly tokens: Token[],
     private readonly endPos: number,
   ) {}
+
+  private withDepth<T>(fn: () => T): T {
+    this.depth += 1;
+    if (this.depth > MAX_DEPTH) {
+      throw new CalcError('Expression nesting is too deep');
+    }
+    try {
+      return fn();
+    } finally {
+      this.depth -= 1;
+    }
+  }
 
   private peek(): Token | undefined {
     return this.tokens[this.idx];
@@ -115,13 +130,15 @@ class Parser {
   }
 
   parseExpression(): number {
-    let left = this.parseTerm();
-    while (this.atOp('+', '-')) {
-      const op = this.next()!;
-      const right = this.parseTerm();
-      left = op.text === '+' ? left + right : left - right;
-    }
-    return left;
+    return this.withDepth(() => {
+      let left = this.parseTerm();
+      while (this.atOp('+', '-')) {
+        const op = this.next()!;
+        const right = this.parseTerm();
+        left = op.text === '+' ? left + right : left - right;
+      }
+      return left;
+    });
   }
 
   private parseTerm(): number {
@@ -145,11 +162,11 @@ class Parser {
   private parseUnary(): number {
     if (this.atOp('-')) {
       this.next();
-      return -this.parseUnary();
+      return this.withDepth(() => -this.parseUnary());
     }
     if (this.atOp('+')) {
       this.next();
-      return this.parseUnary();
+      return this.withDepth(() => this.parseUnary());
     }
     return this.parsePower();
   }
@@ -159,7 +176,7 @@ class Parser {
     if (this.atOp('^')) {
       const op = this.next()!;
       // parseUnary gives right-associativity and signed exponents (2^-2).
-      const exponent = this.parseUnary();
+      const exponent = this.withDepth(() => this.parseUnary());
       const result = Math.pow(base, exponent);
       if (Number.isNaN(result)) {
         throw new CalcError(`Invalid power operation at position ${op.pos}`);
@@ -193,8 +210,8 @@ class Parser {
         this.next();
         return CONSTANTS[name];
       }
-      const fn = FUNCTIONS[name];
-      if (fn !== undefined) {
+      if (Object.hasOwn(FUNCTIONS, name)) {
+        const fn = FUNCTIONS[name];
         this.next();
         if (!this.atOp('(')) {
           const at = this.peek();

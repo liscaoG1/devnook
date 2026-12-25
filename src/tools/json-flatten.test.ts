@@ -53,4 +53,21 @@ describe('flattenJson', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('rejects huge array indices without OOM', () => {
+    const result = flattenJson('{"a[1000000000]": 1}', {
+      direction: 'unflatten',
+    });
+    expect(result.status).toBe('error');
+  });
+
+  test('does not pollute Object.prototype via __proto__ or constructor paths', () => {
+    const res = flattenJson(
+      '{"__proto__.polluted": "yes", "constructor.prototype.polluted": "yes"}',
+      { direction: 'unflatten' },
+    );
+    expect(res.status).toBe('ok');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+  });
 });

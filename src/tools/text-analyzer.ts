@@ -7,15 +7,25 @@ function formatSeconds(seconds: number): string {
   return s === 0 ? `${m} min` : `${m} min ${s} sec`;
 }
 
+function countWords(text: string): number {
+  let count = 0;
+  const re = /\S+/g;
+  while (re.exec(text) !== null) count += 1;
+  return count;
+}
+
 export function analyzeText(input: string, _options: ToolOptions): TransformResult {
   if (input.trim() === '') {
     return { status: 'error', error: { message: 'Input is empty' } };
   }
-  const words = input.match(/\S+/g) ?? [];
-  const wordCount = words.length;
-  const sentences = input
-    .split(/[.!?]+/)
-    .filter((seg) => /[\p{L}\p{N}]/u.test(seg)).length;
+  const wordCount = countWords(input);
+  let sentences = 0;
+  let longest = 0;
+  for (const seg of input.split(/[.!?]+/)) {
+    if (/[\p{L}\p{N}]/u.test(seg)) sentences += 1;
+    const wc = countWords(seg);
+    if (wc > longest) longest = wc;
+  }
   const paragraphs = input
     .split(/\n\s*\n/)
     .filter((p) => p.trim() !== '').length;
@@ -24,14 +34,6 @@ export function analyzeText(input: string, _options: ToolOptions): TransformResu
   const readingSeconds = Math.max(1, Math.ceil((wordCount / 200) * 60));
   const speakingSeconds = Math.max(1, Math.ceil((wordCount / 130) * 60));
   const avgWords = sentences > 0 ? Math.round((wordCount / sentences) * 10) / 10 : 0;
-  const sentenceList = input
-    .split(/[.!?]+/)
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
-  const longest =
-    sentenceList.length > 0
-      ? Math.max(...sentenceList.map((s) => (s.match(/\S+/g) ?? []).length))
-      : 0;
 
   const output = [
     `Words: ${wordCount}`,

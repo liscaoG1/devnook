@@ -1,0 +1,295 @@
+/* File tool motion and micro-interaction rules. */
+
+/* --- Dropzone ------------------------------------------------------------- */
+
+.jk-dropzone {
+  transition: transform var(--jk-dur-base) var(--jk-ease-out);
+}
+
+.jk-dropzone-icon {
+  transition: transform var(--jk-dur-base) var(--jk-ease-spring);
+}
+
+.jk-dropzone:hover:not(.is-disabled) .jk-dropzone-icon {
+  transform: translateY(-2px);
+}
+
+.jk-dropzone.is-dragover {
+  transform: scale(0.994);
+}
+
+.jk-dropzone.is-dragover .jk-dropzone-icon {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.jk-dropzone:active:not(.is-disabled) {
+  transform: scale(0.995);
+}
+
+.jk-dropzone-choose {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-dropzone-choose:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* --- File workbench mobile tabs & pane reveal ----------------------------- */
+
+.jk-file-tab {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-file-tab:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1023px) {
+  .jk-file-layout[data-active='primary'] .jk-file-primary,
+  .jk-file-layout[data-active='secondary'] .jk-file-secondary,
+  .jk-file-layout[data-active='output'] .jk-file-output {
+    animation: jk-pane-in var(--jk-dur-fast) var(--jk-ease-out) both;
+  }
+}
+
+/* --- ZIP Toolkit ---------------------------------------------------------- */
+
+.jk-zip-tab {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-zip-tab:active {
+  transform: scale(0.97);
+}
+
+.jk-zip-pane:not([hidden]),
+.jk-zip-queue:not([hidden]),
+.jk-zip-output:not([hidden]),
+.jk-zip-open-results:not([hidden]) {
+  animation: jk-pane-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-zip-entry-check {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-zip-entry-check:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+/* --- Image Batch, Metadata, Favicon, SVG, Data URI ------------------------ */
+
+.jk-batch-queue:not(:empty),
+.jk-batch-results:not(:empty),
+.jk-metadata-preview:not([hidden]),
+.jk-metadata-output:not([hidden]),
+.jk-favicon-preview:not([hidden]),
+.jk-favicon-text-section:not([hidden]),
+.jk-svg-preview:not([hidden]),
+.jk-datauri-preview:not([hidden]),
+.jk-datauri-text-section:not([hidden]) {
+  animation: jk-pane-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-color {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-color:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.jk-color:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.jk-check-field input {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-check-field input:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+/* --- HAR Analyzer & Source Map Explorer ----------------------------------- */
+
+.jk-har-workspace:not([hidden]),
+.jk-sourcemap-workspace:not([hidden]) {
+  animation: jk-content-enter var(--jk-dur-base) var(--jk-ease-out) both;
+}
+
+.jk-table-sort {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-table-sort:active {
+  transform: scale(0.97);
+}
+
+.jk-table-row-selectable {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-table-row-selectable:active {
+  transform: scale(0.997);
+}
+
+.jk-har-detail-head,
+.jk-sourcemap-detail {
+  animation: jk-pane-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-har-detail-section[open] > :not(summary) {
+  animation: jk-banner-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-har-timing-bar {
+  transform-origin: left center;
+  animation: jk-bar-grow var(--jk-dur-base) var(--jk-ease-out) both;
+}
+
+/* --- Checksum Verifier & File Inspector ----------------------------------- */
+
+.jk-checksum-file:not([hidden]),
+.jk-inspector-file:not([hidden]),
+.jk-inspector-results:not([hidden]),
+.jk-inspector-hex-card:not([hidden]) {
+  animation: jk-pane-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+.jk-checksum-match:not([hidden]) {
+  animation: jk-pop-in var(--jk-dur-base) var(--jk-ease-spring) both;
+}
+
+.jk-checksum-copy,
+.jk-inspector-copy {
+  transition: transform var(--jk-dur-fast) var(--jk-ease-out);
+}
+
+.jk-checksum-copy:active:not(:disabled),
+.jk-inspector-copy:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.jk-checksum-copy.is-copied,
+.jk-inspector-copy.is-copied {
+  animation: jk-pop-in var(--jk-dur-base) var(--jk-ease-spring) both;
+}
+
+/* --- File status, alert, warning, and empty states ------------------------ */
+
+.jk-file-status:not([hidden]),
+.jk-file-error:not([hidden]),
+.jk-har-warning:not([hidden]),
+.jk-batch-stale:not([hidden]),
+.jk-batch-option-error:not([hidden]),
+.jk-svg-option-error:not([hidden]),
+.jk-metadata-gps-warning:not([hidden]),
+.jk-inspector-conflict:not([hidden]),
+.jk-zip-entry-error:not([hidden]),
+.jk-checksum-match-hint:not([hidden]),
+.jk-sourcemap-empty:not([hidden]),
+.jk-batch-empty:not([hidden]),
+.jk-metadata-empty:not([hidden]),
+.jk-favicon-empty:not([hidden]),
+.jk-svg-empty:not([hidden]),
+.jk-datauri-empty:not([hidden]),
+.jk-checksum-empty:not([hidden]),
+.jk-inspector-empty:not([hidden]),
+.jk-inspector-placeholder:not([hidden]),
+.jk-zip-empty:not([hidden]),
+.jk-table-detail-empty:not([hidden]),
+.jk-table-empty:not([hidden]):not(.is-steady) {
+  animation: jk-banner-in var(--jk-dur-fast) var(--jk-ease-out) both;
+}
+
+/* --- Reduced motion ------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .jk-dropzone,
+  .jk-dropzone-icon,
+  .jk-dropzone-choose,
+  .jk-file-tab,
+  .jk-zip-tab,
+  .jk-zip-entry-check,
+  .jk-color,
+  .jk-check-field input,
+  .jk-table-sort,
+  .jk-table-row-selectable,
+  .jk-checksum-copy,
+  .jk-inspector-copy {
+    transition: none;
+  }
+
+  .jk-dropzone:hover:not(.is-disabled) .jk-dropzone-icon,
+  .jk-dropzone.is-dragover,
+  .jk-dropzone.is-dragover .jk-dropzone-icon,
+  .jk-dropzone:active:not(.is-disabled),
+  .jk-dropzone-choose:active:not(:disabled),
+  .jk-file-tab:active,
+  .jk-zip-tab:active,
+  .jk-zip-entry-check:active:not(:disabled),
+  .jk-color:hover:not(:disabled),
+  .jk-color:active:not(:disabled),
+  .jk-check-field input:active:not(:disabled),
+  .jk-table-sort:active,
+  .jk-table-row-selectable:active,
+  .jk-checksum-copy:active:not(:disabled),
+  .jk-inspector-copy:active:not(:disabled) {
+    transform: none;
+  }
+
+  .jk-file-layout[data-active='primary'] .jk-file-primary,
+  .jk-file-layout[data-active='secondary'] .jk-file-secondary,
+  .jk-file-layout[data-active='output'] .jk-file-output,
+  .jk-zip-pane:not([hidden]),
+  .jk-zip-queue:not([hidden]),
+  .jk-zip-output:not([hidden]),
+  .jk-zip-open-results:not([hidden]),
+  .jk-batch-queue:not(:empty),
+  .jk-batch-results:not(:empty),
+  .jk-metadata-preview:not([hidden]),
+  .jk-metadata-output:not([hidden]),
+  .jk-favicon-preview:not([hidden]),
+  .jk-favicon-text-section:not([hidden]),
+  .jk-svg-preview:not([hidden]),
+  .jk-datauri-preview:not([hidden]),
+  .jk-datauri-text-section:not([hidden]),
+  .jk-har-workspace:not([hidden]),
+  .jk-sourcemap-workspace:not([hidden]),
+  .jk-har-detail-head,
+  .jk-sourcemap-detail,
+  .jk-har-detail-section[open] > :not(summary),
+  .jk-har-timing-bar,
+  .jk-checksum-file:not([hidden]),
+  .jk-inspector-file:not([hidden]),
+  .jk-inspector-results:not([hidden]),
+  .jk-inspector-hex-card:not([hidden]),
+  .jk-checksum-match:not([hidden]),
+  .jk-checksum-copy.is-copied,
+  .jk-inspector-copy.is-copied,
+  .jk-file-status:not([hidden]),
+  .jk-file-error:not([hidden]),
+  .jk-har-warning:not([hidden]),
+  .jk-batch-stale:not([hidden]),
+  .jk-batch-option-error:not([hidden]),
+  .jk-svg-option-error:not([hidden]),
+  .jk-metadata-gps-warning:not([hidden]),
+  .jk-inspector-conflict:not([hidden]),
+  .jk-zip-entry-error:not([hidden]),
+  .jk-checksum-match-hint:not([hidden]),
+  .jk-sourcemap-empty:not([hidden]),
+  .jk-batch-empty:not([hidden]),
+  .jk-metadata-empty:not([hidden]),
+  .jk-favicon-empty:not([hidden]),
+  .jk-svg-empty:not([hidden]),
+  .jk-datauri-empty:not([hidden]),
+  .jk-checksum-empty:not([hidden]),
+  .jk-inspector-empty:not([hidden]),
+  .jk-inspector-placeholder:not([hidden]),
+  .jk-zip-empty:not([hidden]),
+  .jk-table-detail-empty:not([hidden]),
+  .jk-table-empty:not([hidden]):not(.is-steady) {
+    animation: none;
+  }
+}

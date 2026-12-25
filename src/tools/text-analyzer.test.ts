@@ -20,4 +20,14 @@ describe('analyzeText', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('handles 150,000 sentences without call-stack overflow', () => {
+    const input = 'a. '.repeat(150_000);
+    const result = analyzeText(input, {});
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toContain('Sentences: 150000');
+      expect(result.output).toContain('Longest sentence: 1 words');
+    }
+  });
 });

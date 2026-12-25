@@ -46,4 +46,15 @@ describe('inferJsonSchema', () => {
       error: { message: 'Input is empty' },
     });
   });
+
+  test('preserves __proto__ property in inferred schema', () => {
+    const result = inferJsonSchema('{"__proto__": 1, "ok": "x"}', {});
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    const schema = JSON.parse(result.output) as Record<string, unknown>;
+    const props = schema.properties as Record<string, Record<string, unknown>>;
+    expect(Object.hasOwn(props, '__proto__')).toBe(true);
+    expect(props['__proto__'].type).toBe('integer');
+    expect(props.ok.type).toBe('string');
+  });
 });

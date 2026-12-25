@@ -28,12 +28,15 @@ function parseHex(text: string): Rgba | null {
 }
 
 function parseRgb(text: string): Rgba | null {
-  const match = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([\d.]+)\s*)?\)$/i.exec(text);
+  const match =
+    /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?\)$/i.exec(
+      text,
+    );
   if (!match) return null;
   const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])];
   if (r > 255 || g > 255 || b > 255) return null;
   const a = match[4] === undefined ? 1 : Number(match[4]);
-  if (Number.isNaN(a) || a < 0 || a > 1) return null;
+  if (!Number.isFinite(a) || a < 0 || a > 1) return null;
   return { r, g, b, a };
 }
 
@@ -53,28 +56,38 @@ function hslToRgb(h: number, s: number, l: number): Rgba {
 }
 
 function parseHsl(text: string): Rgba | null {
-  const match = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%(?:\s*,\s*([\d.]+)\s*)?\)$/i.exec(text);
+  const match =
+    /^hsla?\(\s*(\d+(?:\.\d+)?|\.\d+)\s*,\s*(\d+(?:\.\d+)?|\.\d+)%\s*,\s*(\d+(?:\.\d+)?|\.\d+)%(?:\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?\)$/i.exec(
+      text,
+    );
   if (!match) return null;
   const h = Number(match[1]);
   const s = Number(match[2]) / 100;
   const l = Number(match[3]) / 100;
-  if (s < 0 || s > 1 || l < 0 || l > 1) return null;
+  if (!Number.isFinite(h) || !Number.isFinite(s) || !Number.isFinite(l) || s < 0 || s > 1 || l < 0 || l > 1) {
+    return null;
+  }
   const rgb = hslToRgb(h, s, l);
   if (match[4] !== undefined) {
     const a = Number(match[4]);
-    if (Number.isNaN(a) || a < 0 || a > 1) return null;
+    if (!Number.isFinite(a) || a < 0 || a > 1) return null;
     rgb.a = a;
   }
   return rgb;
 }
 
 function parseHsv(text: string): Rgba | null {
-  const match = /^hsv\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%(?:\s*,\s*([\d.]+)\s*)?\)$/i.exec(text);
+  const match =
+    /^hsv\(\s*(\d+(?:\.\d+)?|\.\d+)\s*,\s*(\d+(?:\.\d+)?|\.\d+)%\s*,\s*(\d+(?:\.\d+)?|\.\d+)%(?:\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?\)$/i.exec(
+      text,
+    );
   if (!match) return null;
   const h = Number(match[1]);
   const s = Number(match[2]) / 100;
   const v = Number(match[3]) / 100;
-  if (s < 0 || s > 1 || v < 0 || v > 1) return null;
+  if (!Number.isFinite(h) || !Number.isFinite(s) || !Number.isFinite(v) || s < 0 || s > 1 || v < 0 || v > 1) {
+    return null;
+  }
   const hue = ((h % 360) + 360) % 360;
   const c = v * s;
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
@@ -94,7 +107,7 @@ function parseHsv(text: string): Rgba | null {
   };
   if (match[4] !== undefined) {
     const a = Number(match[4]);
-    if (Number.isNaN(a) || a < 0 || a > 1) return null;
+    if (!Number.isFinite(a) || a < 0 || a > 1) return null;
     out.a = a;
   }
   return out;

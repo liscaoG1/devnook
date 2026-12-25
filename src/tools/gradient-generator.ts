@@ -37,7 +37,16 @@ function parseStop(line: string): Stop | { error: string } {
     return { css, position };
   }
   if (/^(rgb|hsl|hsv)a?\(/i.test(colorText)) {
-    if (!parseColor(colorText)) return { error: `Invalid color "${colorText}"` };
+    const parsed = parseColor(colorText);
+    if (!parsed) return { error: `Invalid color "${colorText}"` };
+    if (/^hsv\(/i.test(colorText)) {
+      const alpha = Math.round(parsed.a * 100) / 100;
+      const css =
+        alpha < 1
+          ? `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${alpha})`
+          : `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`;
+      return { css, position };
+    }
     return { css: colorText, position };
   }
   if (NAMED_COLORS.has(colorText.toLowerCase())) {
@@ -60,7 +69,8 @@ export function generateGradient(
     stops.push(parsed);
   }
   const type = String(options.type ?? 'linear');
-  const angle = Math.round(Number(options.angle ?? 90));
+  const rawAngle = Number(options.angle ?? 90);
+  const angle = Math.round(Number.isFinite(rawAngle) ? rawAngle : 90);
   const rendered = stops
     .map((stop, i) => {
       const pos = stop.position ?? `${Math.round((i / (stops.length - 1)) * 100)}%`;

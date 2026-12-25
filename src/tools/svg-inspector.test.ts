@@ -59,6 +59,11 @@ describe('inspectSvg', () => {
     expect(output).toContain('Title: Tom & Jerry <3');
   });
 
+  test('preserves out-of-range numeric entities without throwing RangeError', () => {
+    const output = ok('<svg><title>&#99999999; &#x110000;</title></svg>');
+    expect(output).toContain('Title: &#99999999; &#x110000;');
+  });
+
   test('lists at most 50 ids, in document order', () => {
     const rects = Array.from({ length: 60 }, (_, i) => `<rect id="id-${i}"/>`).join('');
     const output = ok(`<svg>${rects}</svg>`);

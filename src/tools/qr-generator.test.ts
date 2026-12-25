@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { generateQr } from './qr-generator';
+import { generateQr, renderQrText } from './qr-generator';
 
 describe('generateQr', () => {
   test('renders unicode block QR without ANSI codes', async () => {
@@ -46,5 +46,12 @@ describe('generateQr', () => {
       margin: true,
     });
     expect(result.status).toBe('error');
+  });
+
+  test('renderQrText supports error correction levels and quiet zone', () => {
+    const out = renderQrText('HELLO WORLD', 'H');
+    expect(out).not.toContain('\x1b[');
+    expect(/[\u2588\u2584\u2580]/.test(out)).toBe(true);
+    expect(out.split('\n')[0].trim()).toBe('');
   });
 });

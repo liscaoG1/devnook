@@ -17,11 +17,16 @@ function hasUnpairedSurrogate(input: string): boolean {
   return false;
 }
 
+const BASE64_CHUNK_SIZE = 0x8000;
+
 function encodeBase64(input: string, urlSafe: boolean): string {
   const bytes = new TextEncoder().encode(input);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  const standard = btoa(binary);
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += BASE64_CHUNK_SIZE) {
+    const chunk = bytes.subarray(i, i + BASE64_CHUNK_SIZE);
+    chunks.push(String.fromCharCode(...chunk));
+  }
+  const standard = btoa(chunks.join(''));
   if (!urlSafe) return standard;
   return standard.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -40,7 +45,10 @@ function decodeBase64(input: string): string {
   }
   normalized += '='.repeat((4 - remainder) % 4);
   const binary = atob(normalized);
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
   const decoder = new TextDecoder('utf-8', { fatal: true });
   return decoder.decode(bytes);
 }

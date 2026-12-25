@@ -1,10 +1,10 @@
-import QRCode from 'qrcode';
+import { create } from 'qrcode/lib/core/qrcode';
 import type { ToolModule, ToolOptions, TransformResult } from './types';
 
 /**
  * The `qrcode` package's terminal renderer emits ANSI color codes, which
  * would show as garbage in a textarea. Instead we take the raw module
- * matrix from `QRCode.create` and render it as Unicode half-blocks.
+ * matrix from `qrcode/lib/core/qrcode`'s `create` and render it as Unicode half-blocks.
  */
 export function renderQrModules(
   modules: { size: number; data: Uint8Array },
@@ -47,7 +47,7 @@ export async function generateQr(
   const levelOption: 'L' | 'M' | 'Q' | 'H' =
     level === 'L' || level === 'Q' || level === 'H' ? level : 'M';
   try {
-    const qr = QRCode.create(text, { errorCorrectionLevel: levelOption });
+    const qr = create(text, { errorCorrectionLevel: levelOption });
     const output = renderQrModules(qr.modules, options.margin !== false);
     return { status: 'ok', output };
   } catch (err) {
@@ -90,6 +90,6 @@ export default tool;
 
 /** Renders any text as Unicode-block QR text (used by Wi-Fi / vCard QR tools). */
 export function renderQrText(text: string, level: 'L' | 'M' | 'Q' | 'H' = 'M'): string {
-  const qr = QRCode.create(text, { errorCorrectionLevel: level });
+  const qr = create(text, { errorCorrectionLevel: level });
   return renderQrModules(qr.modules, true);
 }

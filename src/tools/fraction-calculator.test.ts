@@ -47,6 +47,17 @@ describe('calculateFraction', () => {
     expect(ok('7/3', '0', 'add')).toBe('7/3 (2.3333333333)');
   });
 
+  test('formats huge (>308-digit) BigInt fractions without (NaN)', () => {
+    const big1 = '1' + '0'.repeat(400);
+    const big3 = '3' + '0'.repeat(400);
+    expect(ok(big1, big3, 'divide')).toBe('1/3 (0.3333333333)');
+    const primeLikeNum = '1' + '0'.repeat(400) + '1';
+    const primeLikeDen = '3' + '0'.repeat(400) + '1';
+    const res = ok(primeLikeNum, primeLikeDen, 'divide');
+    expect(res).toContain('(0.3333333333)');
+    expect(res).not.toContain('NaN');
+  });
+
   test('errors', () => {
     expect(err('  ', '1/2', 'add')).toMatchObject({
       status: 'error',

@@ -51,5 +51,6 @@ describe('convertCssUnits', () => {
   test('garbage errors', () => {
     expect(convertCssUnits('abc', { mode: 'px-rem' }).status).toBe('error');
     expect(convertCssUnits('  ', { mode: 'px-rem' }).status).toBe('error');
+    expect(convertCssUnits(`${'9'.repeat(400)}x1080`, { mode: 'aspect-ratio' }).status).toBe('error');
   });
 });

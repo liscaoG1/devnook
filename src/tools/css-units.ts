@@ -12,6 +12,7 @@ function firstNumber(text: string): number | null {
 }
 
 function gcd(a: number, b: number): number {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 1;
   let x = Math.abs(a);
   let y = Math.abs(b);
   while (y !== 0) {
@@ -34,14 +35,14 @@ export function convertCssUnits(
   switch (mode) {
     case 'px-rem': {
       const px = firstNumber(input);
-      if (px === null) return fail('Expected a pixel value like 32 or 32px');
+      if (px === null || !Number.isFinite(px)) return fail('Expected a pixel value like 32 or 32px');
       const root = num('rootPx', 16);
       if (root <= 0) return fail('Root size must be positive');
       return { status: 'ok', output: `${trimNum(px / root)}rem` };
     }
     case 'rem-px': {
       const rem = firstNumber(input);
-      if (rem === null) return fail('Expected a rem value like 1.5rem');
+      if (rem === null || !Number.isFinite(rem)) return fail('Expected a rem value like 1.5rem');
       const root = num('rootPx', 16);
       if (root <= 0) return fail('Root size must be positive');
       return { status: 'ok', output: `${trimNum(rem * root)}px` };
@@ -50,6 +51,7 @@ export function convertCssUnits(
       const match = /(-?\d+(?:\.\d+)?)\s*(vw|vh|vmin|vmax)/i.exec(input);
       if (!match) return fail('Expected a viewport value like 50vw or 25vh');
       const value = Number(match[1]);
+      if (!Number.isFinite(value)) return fail('Expected a finite viewport value');
       const unit = match[2].toLowerCase();
       const w = num('viewportW', 1280);
       const h = num('viewportH', 720);
@@ -59,7 +61,7 @@ export function convertCssUnits(
     }
     case 'grid-snap': {
       const px = firstNumber(input);
-      if (px === null) return fail('Expected a pixel value');
+      if (px === null || !Number.isFinite(px)) return fail('Expected a pixel value');
       const grid = num('grid', 8);
       if (grid <= 0) return fail('Grid size must be positive');
       const snapped = Math.round(px / grid) * grid;
@@ -73,7 +75,9 @@ export function convertCssUnits(
       if (!match) return fail('Expected dimensions like 1920x1080');
       const w = Number(match[1]);
       const h = Number(match[2]);
-      if (w <= 0 || h <= 0) return fail('Dimensions must be positive');
+      if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w <= 0 || h <= 0) {
+        return fail('Dimensions must be positive safe integers');
+      }
       const d = gcd(w, h);
       return {
         status: 'ok',
@@ -82,7 +86,7 @@ export function convertCssUnits(
     }
     case 'dpi': {
       const px = firstNumber(input);
-      if (px === null) return fail('Expected a pixel value');
+      if (px === null || !Number.isFinite(px)) return fail('Expected a pixel value');
       const dpi = num('dpi', 96);
       if (dpi <= 0) return fail('DPI must be positive');
       const inches = px / dpi;

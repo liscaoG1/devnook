@@ -79,4 +79,24 @@ describe('convertCsv: JSON to CSV', () => {
     const result = convertCsv('{oops', opts({ direction: 'json-to-csv' }));
     expect(result.status).toBe('error');
   });
+
+  test('preserves __proto__ column as own data property without altering prototype', () => {
+    const result = convertCsv('__proto__,a\n1,2', opts());
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    const parsed = JSON.parse(result.output) as Array<Record<string, unknown>>;
+    expect(Object.hasOwn(parsed[0], '__proto__')).toBe(true);
+    expect(parsed[0]['__proto__']).toBe('1');
+    expect(parsed[0].a).toBe('2');
+  });
+
+  test('auto-detects pipe delimiter on multi-row CSV', () => {
+    const rows = Array.from({ length: 200 }, (_, i) => `${i}|val${i}`).join('\n');
+    const result = convertCsv(`id|name\n${rows}`, opts());
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    const parsed = JSON.parse(result.output) as Array<Record<string, string>>;
+    expect(parsed).toHaveLength(200);
+    expect(parsed[0]).toEqual({ id: '0', name: 'val0' });
+  });
 });

@@ -115,9 +115,11 @@ function applySegment(value: unknown, segment: Segment, out: unknown[]): void {
       return;
     }
     case 'wildcard': {
-      if (Array.isArray(value)) out.push(...value);
-      else if (value !== null && typeof value === 'object') {
-        out.push(...Object.values(value as Record<string, unknown>));
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i += 1) out.push(value[i]);
+      } else if (value !== null && typeof value === 'object') {
+        const vals = Object.values(value as Record<string, unknown>);
+        for (let i = 0; i < vals.length; i += 1) out.push(vals[i]);
       }
       return;
     }

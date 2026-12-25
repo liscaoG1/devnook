@@ -37,7 +37,7 @@ export function minifyCss(input: string, _options: ToolOptions): TransformResult
         continue;
       }
       let processed = chunk
-        .replace(/\s*([;,>+~])\s*/g, '$1')
+        .replace(depth === 0 ? /\s*([;,>+~])\s*/g : /\s*([;,])\s*/g, '$1')
         .replace(/:\s+/g, ':')
         .replace(/\(\s+/g, '(')
         .replace(/\s+\)/g, ')');

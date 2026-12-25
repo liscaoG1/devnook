@@ -122,6 +122,20 @@ describe('splitThread', () => {
     expect(posts.length).toBeGreaterThan(1);
     for (const post of posts) expect(post.length).toBeLessThanOrEqual(280);
   });
+
+  test('does not split UTF-16 surrogate pairs on odd limits and errors when limit=1 on surrogate pair', () => {
+    const output = ok('😀'.repeat(20), { limit: 5, numbered: false });
+    const posts = output.split('\n\n');
+    expect(posts.join('')).toBe('😀'.repeat(20));
+    const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (const post of posts) {
+      expect(post.length).toBeLessThanOrEqual(5);
+      expect(loneSurrogate.test(post)).toBe(false);
+    }
+
+    const tooSmall = splitThread('😀😀', { limit: 1, numbered: false });
+    expect(tooSmall.status).toBe('error');
+  });
 });
 
 describe('thread-splitter tool metadata', () => {

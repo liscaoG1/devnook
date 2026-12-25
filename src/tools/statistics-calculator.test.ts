@@ -34,4 +34,14 @@ describe('calculateStatistics', () => {
   test('empty input errors', () => {
     expect(calculateStatistics('  ', {}).status).toBe('error');
   });
+
+  test('handles 150,000 distinct numbers without call-stack overflow', () => {
+    const input = Array.from({ length: 150_000 }, (_, i) => String(i)).join(' ');
+    const result = calculateStatistics(input, {});
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.output).toContain('Count: 150000');
+      expect(result.output).toContain('Mode: none');
+    }
+  });
 });

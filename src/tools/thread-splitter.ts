@@ -41,8 +41,20 @@ function chunkWords(
           current = word;
           break;
         }
-        chunks.push(word.slice(0, capacity));
-        word = word.slice(capacity);
+        let sliceEnd = capacity;
+        if (
+          sliceEnd > 0 &&
+          sliceEnd < word.length &&
+          word.charCodeAt(sliceEnd - 1) >= 0xd800 &&
+          word.charCodeAt(sliceEnd - 1) <= 0xdbff &&
+          word.charCodeAt(sliceEnd) >= 0xdc00 &&
+          word.charCodeAt(sliceEnd) <= 0xdfff
+        ) {
+          sliceEnd -= 1;
+        }
+        if (sliceEnd === 0) throw new LimitTooSmallError();
+        chunks.push(word.slice(0, sliceEnd));
+        word = word.slice(sliceEnd);
         continue;
       }
 

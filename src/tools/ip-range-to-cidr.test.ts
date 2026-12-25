@@ -30,8 +30,9 @@ describe('rangeToCidr', () => {
     expect(rangeToCidr('10.0.0.9-10.0.0.1').status).toBe('error');
   });
 
-  test('invalid IP and empty input error', () => {
+  test('invalid IP, extra dash segments, and empty input error', () => {
     expect(rangeToCidr('999.0.0.1-10.0.0.2').status).toBe('error');
+    expect(rangeToCidr('192.168.1.1-192.168.1.5-9').status).toBe('error');
     expect(rangeToCidr('  ').status).toBe('error');
   });
 });

@@ -1,8 +1,11 @@
 import type { ToolOptions, TransformResult } from './types';
 
+export type RegexTaskKind = 'test' | 'split-extract' | 'find-replace';
+
 export const DEFAULT_REGEX_TIMEOUT_MS = 1500;
 export const MIN_REGEX_TIMEOUT_MS = 100;
 export const MAX_REGEX_TIMEOUT_MS = 10_000;
+const LITERAL_WORKER_CHAR_THRESHOLD = 20_000;
 
 export function clampRegexTimeout(value: unknown): number {
   const parsed = Number(value);
@@ -77,14 +80,29 @@ function ensureWorker(): Worker | null {
 }
 
 /**
- * Executes a regex test inside a dedicated module worker so catastrophic
+ * Resets cached regex worker state between test files when Vitest runs with
+ * `isolate: false`.
+ */
+export function resetRegexWorkerForTests(): void {
+  terminateActiveWorker();
+  if (pending) {
+    clearTimeout(pending.timer);
+    pending = null;
+  }
+  workerUnavailable = false;
+}
+
+/**
+ * Executes a regex operation inside a dedicated module worker so catastrophic
  * backtracking (ReDoS) can be terminated cleanly when `timeoutMs` expires.
- * Falls back to `syncFallback` when Web Workers are unavailable (e.g. Node).
+ * Falls back to `syncFallback` when Web Workers are unavailable (e.g. Node)
+ * or for small literal find-and-replace inputs.
  */
 export function runRegexInWorker(
   input: string,
   options: ToolOptions,
   syncFallback: (input: string, options: ToolOptions) => TransformResult,
+  kind: RegexTaskKind = 'test',
 ): Promise<TransformResult> {
   const timeoutMs = clampRegexTimeout(options.timeoutMs);
 
@@ -96,6 +114,15 @@ export function runRegexInWorker(
       status: 'error',
       error: { message: 'Cancelled by newer input.' },
     });
+  }
+
+  if (
+    typeof Worker === 'undefined' ||
+    (kind === 'find-replace' &&
+      !options.regex &&
+      input.length <= LITERAL_WORKER_CHAR_THRESHOLD)
+  ) {
+    return Promise.resolve(syncFallback(input, options));
   }
 
   const worker = ensureWorker();
@@ -123,7 +150,7 @@ export function runRegexInWorker(
     pending = { id, timer, resolve };
 
     try {
-      worker.postMessage({ id, input, options });
+      worker.postMessage({ id, kind, input, options });
     } catch {
       terminateActiveWorker();
       workerUnavailable = true;

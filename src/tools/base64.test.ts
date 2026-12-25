@@ -55,4 +55,13 @@ describe('convertBase64', () => {
       'error',
     );
   });
+
+  test('round-trips large multi-chunk payload across 0x8000 boundary', () => {
+    const large = 'Hello UTF-8 😀 '.repeat(8000);
+    const encoded = convertBase64(large, opts());
+    expect(encoded.status).toBe('ok');
+    if (encoded.status !== 'ok') return;
+    const decoded = convertBase64(encoded.output, opts({ direction: 'decode' }));
+    expect(decoded).toEqual({ status: 'ok', output: large });
+  });
 });

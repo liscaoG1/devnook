@@ -53,12 +53,25 @@ function parseFraction(text: string): Fraction | string {
   return `"${t}" is not a valid fraction`;
 }
 
-/** Decimal rounded to 10 places, trailing zeros trimmed. */
+/** Decimal rounded to 10 places using BigInt scaled division, trailing zeros trimmed. */
 function fmtDecimal(f: Fraction): string {
-  const value = Number(f.num) / Number(f.den);
-  let s = value.toFixed(10);
-  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
-  return s === '-0' ? '0' : s;
+  if (f.num === 0n) return '0';
+  const negative = f.num < 0n;
+  const absNum = negative ? -f.num : f.num;
+  const scale = 10_000_000_000n; // 10^10
+  const scaledNumerator = absNum * scale;
+  let q = scaledNumerator / f.den;
+  const rem = scaledNumerator % f.den;
+  if (rem * 2n >= f.den) {
+    q += 1n;
+  }
+  if (q === 0n) return '0';
+  const intPart = q / scale;
+  const fracPart = q % scale;
+  const sign = negative ? '-' : '';
+  if (fracPart === 0n) return `${sign}${intPart}`;
+  const fracStr = fracPart.toString().padStart(10, '0').replace(/0+$/, '');
+  return `${sign}${intPart}.${fracStr}`;
 }
 
 function formatFraction(f: Fraction): string {

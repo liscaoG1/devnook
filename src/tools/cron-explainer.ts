@@ -116,7 +116,7 @@ function describeField(field: ParsedField): string {
       return `${named(va)} through ${named(vb)}`;
     }
   }
-  if (/^\d^\d*/.test(raw) && raw.includes('-') && !raw.includes(',')) {
+  if (/^\d+-\d+$/.test(raw)) {
     return `${named(sorted[0])} through ${named(sorted[sorted.length - 1])}`;
   }
   if (sorted.length === 1) return `on ${named(sorted[0])}`;

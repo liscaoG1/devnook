@@ -34,9 +34,11 @@ export function generateClamp(
   const middle =
     Math.abs(vw) < 0.0005
       ? `${trimNum(minSize)}px`
-      : intercept <= 0
+      : Math.abs(intercept) < 0.0005
         ? `${trimNum(vw)}vw`
-        : `calc(${trimNum(intercept)}px + ${trimNum(vw)}vw)`;
+        : intercept <= -0.0005
+          ? `calc(${trimNum(vw)}vw - ${trimNum(Math.abs(intercept))}px)`
+          : `calc(${trimNum(intercept)}px + ${trimNum(vw)}vw)`;
   return {
     status: 'ok',
     output: `font-size: clamp(${trimNum(minSize)}px, ${middle}, ${trimNum(maxSize)}px);`,

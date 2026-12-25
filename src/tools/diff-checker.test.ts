@@ -1,11 +1,20 @@
-import { describe, expect, test } from 'vitest';
-import {
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import tool, {
+  DiffLimitError,
   MAX_DIFF_EDITS,
   MAX_DIFF_LINES,
   diffLines,
   diffText,
 } from './diff-checker';
+import { resetDiffWorkerForTests, runDiffInWorker } from './diffTask';
+import { resetRegexWorkerForTests } from './regexTask';
 import type { ToolOptions } from './types';
+
+afterEach(() => {
+  resetDiffWorkerForTests();
+  resetRegexWorkerForTests();
+  vi.unstubAllGlobals();
+});
 
 const opts = (overrides: Partial<ToolOptions> = {}): ToolOptions => ({
   jsonMode: false,
@@ -117,5 +126,109 @@ describe('diffText', () => {
       { type: 'add', text: 'y' },
       { type: 'common', text: 'd' },
     ]);
+  });
+
+  test('diffs 50,000-line dispersed inputs quickly via patience anchors', () => {
+    const base = Array.from({ length: 50_000 }, (_, i) => `line-${i}`);
+    const changed = [...base];
+    for (let i = 0; i < 50_000; i += 25) {
+      changed[i] = `line-${i}-modified`;
+    }
+
+    const start = performance.now();
+    const result = diffLines(base, changed);
+    const elapsed = performance.now() - start;
+
+    expect(elapsed).toBeLessThan(1000);
+    expect(result.filter((line) => line.type === 'remove')).toHaveLength(2000);
+    expect(result.filter((line) => line.type === 'add')).toHaveLength(2000);
+  });
+
+  test('enforces cumulative maxEdits budget across patience anchor-split hunks', () => {
+    // Build 5 anchor-separated hunks, each with 6 edits (3 removes + 3 adds),
+    // so every hunk is small (< 20) while cumulative edits = 30 > maxEdits (20).
+    const a: string[] = [];
+    const b: string[] = [];
+    for (let h = 0; h < 5; h += 1) {
+      a.push(`anchor-start-${h}`, `la-${h}-1`, `la-${h}-2`, `la-${h}-3`);
+      b.push(`anchor-start-${h}`, `lb-${h}-1`, `lb-${h}-2`, `lb-${h}-3`);
+    }
+    a.push('anchor-end');
+    b.push('anchor-end');
+
+    expect(() => diffLines(a, b, 20)).toThrow(DiffLimitError);
+    expect(() => diffLines(a, b, 30)).not.toThrow();
+  });
+
+  test('runs small non-JSON diffs synchronously and offloads large/JSON diffs to Worker with cancellation', async () => {
+    const created: {
+      messages: unknown[];
+      terminated: boolean;
+      emitMessage: (data: unknown) => void;
+    }[] = [];
+
+    class FakeWorker {
+      private onMessage: ((event: MessageEvent) => void) | null = null;
+      private record = {
+        messages: [] as unknown[],
+        terminated: false,
+        emitMessage: (data: unknown) => {
+          this.onMessage?.({ data } as MessageEvent);
+        },
+      };
+
+      constructor() {
+        created.push(this.record);
+      }
+
+      addEventListener(type: string, listener: (event: MessageEvent) => void): void {
+        if (type === 'message') this.onMessage = listener;
+      }
+
+      postMessage(message: unknown): void {
+        this.record.messages.push(message);
+      }
+
+      terminate(): void {
+        this.record.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker);
+
+    // Small non-JSON input runs sync without creating a Worker.
+    const small = await tool.transform('a\nb', opts(), 'a\nc');
+    expect(small.status).toBe('ok');
+    expect(created).toHaveLength(0);
+
+    // Large input (>20,000 chars) uses Worker, and a newer input cancels the pending job.
+    const largeA = 'a'.repeat(15_000);
+    const largeB = 'b'.repeat(15_000);
+    const firstPromise = tool.transform(largeA, opts(), largeB);
+    expect(created).toHaveLength(1);
+    const firstJob = created[0].messages[0] as { id: number };
+
+    const secondPromise = runDiffInWorker('{"b":1}', opts({ jsonMode: true }), '{"b":2}', diffText);
+    expect(created[0].terminated).toBe(true);
+    expect(created).toHaveLength(2);
+    const secondJob = created[1].messages[0] as { id: number };
+    created[1].emitMessage({
+      id: secondJob.id,
+      result: { status: 'ok', output: 'from-worker' },
+    });
+
+    const firstResult = await firstPromise;
+    expect(firstResult.status).toBe('error');
+    if (firstResult.status === 'error') {
+      expect(firstResult.error.message).toMatch(/cancelled/i);
+    }
+    expect(firstJob.id).not.toBe(secondJob.id);
+    expect(await secondPromise).toEqual({ status: 'ok', output: 'from-worker' });
+
+    // Falls back to sync when Worker is unavailable.
+    resetDiffWorkerForTests();
+    vi.stubGlobal('Worker', undefined);
+    const fallback = await tool.transform(largeA, opts(), largeB);
+    expect(fallback.status).toBe('ok');
   });
 });
