@@ -1,3 +1,4 @@
+import { sanitizeSvg } from '../files/svg';
 import {
   defaultOptions,
   type ToolModule,
@@ -135,7 +136,15 @@ export function createToolShell(
   tool: ToolModule,
   hooks: {
     onRun?: (output: string) => void;
-    onSendTo?: (targetId: string, output: string) => void;
+    onSendTo?: (
+      targetId: string,
+      output: string,
+      optionsSnapshot?: ToolOptions,
+    ) => void;
+    onSavePipeline?: (
+      toolId: string,
+      optionsSnapshot: ToolOptions,
+    ) => void;
     sendTargets?: ReadonlyArray<SendTarget>;
     preferences?: {
       getSplit(): number;
@@ -646,7 +655,7 @@ export function createToolShell(
           () => {
             const text = outputBox.value;
             closeSendMenu();
-            if (text !== '') hooks.onSendTo?.(entry.id, text);
+            if (text !== '') hooks.onSendTo?.(entry.id, text, effectiveOptions());
           },
           { signal },
         );
@@ -724,6 +733,24 @@ export function createToolShell(
     );
 
     sendMenu.append(filterInput, list);
+    if (hooks.onSavePipeline) {
+      const savePipeBtn = document.createElement('button');
+      savePipeBtn.type = 'button';
+      savePipeBtn.className = 'jk-send-save-pipeline';
+      savePipeBtn.append(
+        createIcon('git-branch', 14),
+        document.createTextNode('Save as pipeline…'),
+      );
+      savePipeBtn.addEventListener(
+        'click',
+        () => {
+          closeSendMenu();
+          hooks.onSavePipeline?.(tool.id, effectiveOptions());
+        },
+        { signal },
+      );
+      sendMenu.appendChild(savePipeBtn);
+    }
     sendWrap.append(sendButton, sendMenu);
   }
 
@@ -749,6 +776,129 @@ export function createToolShell(
     'Output',
   );
 
+  // --- live output preview (HTML / Markdown / SVG) ----------------------------
+
+  const previewKind: 'html' | 'markdown' | 'svg' | null =
+    tool.outputExtension === '.svg' || tool.id === 'svg-optimizer'
+      ? 'svg'
+      : tool.outputExtension === '.html' ||
+          tool.id === 'markdown-to-html' ||
+          tool.id === 'css-layout-generator'
+        ? 'html'
+        : tool.outputExtension === '.md' || tool.id === 'html-to-markdown'
+          ? 'markdown'
+          : null;
+
+  let previewEnabled = false;
+  let previewSeq = 0;
+  let previewBlobUrl: string | null = null;
+  let previewHost: HTMLDivElement | null = null;
+  let previewButton: HTMLButtonElement | null = null;
+
+  function revokePreviewBlob(): void {
+    if (previewBlobUrl !== null) {
+      URL.revokeObjectURL(previewBlobUrl);
+      previewBlobUrl = null;
+    }
+  }
+
+  function renderPreview(): void {
+    if (!previewHost || !previewKind) return;
+    const outputFrame = outputBox.parentElement;
+    if (outputFrame) outputFrame.hidden = previewEnabled;
+    previewHost.hidden = !previewEnabled;
+
+    if (!previewEnabled) {
+      revokePreviewBlob();
+      previewHost.replaceChildren();
+      return;
+    }
+
+    const raw = outputBox.value;
+    if (!raw.trim()) {
+      revokePreviewBlob();
+      const emptyMsg = document.createElement('p');
+      emptyMsg.className = 'jk-preview-empty';
+      emptyMsg.textContent = 'Run the tool to preview output.';
+      previewHost.replaceChildren(emptyMsg);
+      return;
+    }
+
+    previewSeq += 1;
+    const mySeq = previewSeq;
+
+    if (previewKind === 'html') {
+      revokePreviewBlob();
+      const iframe = document.createElement('iframe');
+      iframe.className = 'jk-preview-frame';
+      iframe.setAttribute('sandbox', '');
+      iframe.title = `${tool.name} live HTML preview`;
+      iframe.srcdoc = raw;
+      previewHost.replaceChildren(iframe);
+      return;
+    }
+
+    if (previewKind === 'markdown') {
+      revokePreviewBlob();
+      void import('marked').then(({ marked }) => {
+        if (destroyed || !previewEnabled || mySeq !== previewSeq || !previewHost) {
+          return;
+        }
+        const html = marked.parse(raw, { async: false }) as string;
+        const iframe = document.createElement('iframe');
+        iframe.className = 'jk-preview-frame';
+        iframe.setAttribute('sandbox', '');
+        iframe.title = `${tool.name} live Markdown preview`;
+        iframe.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,sans-serif;padding:16px;line-height:1.6;color:#1f2328;margin:0}pre,code{background:#f3f4f6;padding:2px 4px;border-radius:4px}pre{padding:12px;overflow:auto}</style>${html}`;
+        previewHost.replaceChildren(iframe);
+      });
+      return;
+    }
+
+    // SVG preview: sanitize first, then render via revocable blob URL in <img>.
+    revokePreviewBlob();
+    const sanitized = sanitizeSvg(raw);
+    if (!sanitized.ok) {
+      const errMsg = document.createElement('p');
+      errMsg.className = 'jk-preview-empty';
+      errMsg.textContent = sanitized.error.message;
+      previewHost.replaceChildren(errMsg);
+      return;
+    }
+    const blob = new Blob([sanitized.svg], { type: 'image/svg+xml' });
+    previewBlobUrl = URL.createObjectURL(blob);
+    const img = document.createElement('img');
+    img.className = 'jk-preview-svg';
+    img.alt = `${tool.name} SVG preview`;
+    img.src = previewBlobUrl;
+    previewHost.replaceChildren(img);
+  }
+
+  if (previewKind) {
+    previewButton = document.createElement('button');
+    previewButton.type = 'button';
+    previewButton.className = 'jk-preview-toggle';
+    previewButton.setAttribute('aria-pressed', 'false');
+    previewButton.title = 'Toggle live output preview';
+    previewButton.append(createIcon('eye', 14), document.createTextNode('Preview'));
+    previewButton.addEventListener(
+      'click',
+      () => {
+        previewEnabled = !previewEnabled;
+        previewButton?.setAttribute('aria-pressed', String(previewEnabled));
+        previewButton?.classList.toggle('is-active', previewEnabled);
+        renderPreview();
+      },
+      { signal },
+    );
+    outputMeta.prepend(previewButton);
+
+    previewHost = document.createElement('div');
+    previewHost.className = 'jk-preview-host';
+    previewHost.hidden = true;
+    outputSection.appendChild(previewHost);
+  }
+
   const paneTabs = document.createElement('div');
   paneTabs.className = 'jk-pane-tabs';
   paneTabs.hidden = true;
@@ -769,6 +919,7 @@ export function createToolShell(
     if (sendButton) sendButton.disabled = empty;
     if (empty) closeSendMenu();
     outputPane.syncVisual();
+    if (previewEnabled) renderPreview();
   }
 
   function showBanner(message: string): void {
@@ -1232,6 +1383,8 @@ export function createToolShell(
       destroyed = true;
       cancelPendingInputRun();
       runSeq += 1;
+      previewSeq += 1;
+      revokePreviewBlob();
       abort.abort();
       primary.destroy();
       secondary?.destroy();

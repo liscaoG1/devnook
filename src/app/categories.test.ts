@@ -58,13 +58,13 @@ describe('groupByCategory', () => {
   test('groups all tools in category order with counts', () => {
     const groups = groupByCategory(TOOLS);
     expect(groups.map((g) => [g.meta.name, g.tools.length])).toEqual([
-      ['Format & convert', 32],
-      ['Encode & inspect', 22],
+      ['Format & convert', 33],
+      ['Encode & inspect', 23],
       ['Test & compare', 9],
       ['Generate', 15],
       ['Calculators', 30],
       ['Text', 16],
-      ['Design', 23],
+      ['Design', 24],
       ['Files & assets', 12],
     ]);
   });
@@ -104,6 +104,7 @@ describe('groupByCategory', () => {
       'csv-split-column',
       'csv-merge-columns',
       'sql-in-clause',
+      'json-to-code',
     ]);
   });
 });

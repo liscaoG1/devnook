@@ -208,3 +208,51 @@ describe('store theme and namespacing', () => {
     expect(storage.map.get('devnook.highlight')).toBe('false');
   });
 });
+
+describe('store pipelines', () => {
+  it('round-trips saved pipeline recipes without storing user payloads', () => {
+    const storage = new FakeStorage();
+    const store = createStore(storage);
+
+    expect(store.loadPipelines()).toEqual([]);
+
+    store.savePipelines([
+      {
+        id: 'p1',
+        name: 'Decode & Format',
+        steps: [
+          { toolId: 'base64-text', options: { mode: 'decode' } },
+          { toolId: 'json-formatter', options: { indent: '2' } },
+        ],
+      },
+    ]);
+
+    expect(store.loadPipelines()).toEqual([
+      {
+        id: 'p1',
+        name: 'Decode & Format',
+        steps: [
+          { toolId: 'base64-text', options: { mode: 'decode' } },
+          { toolId: 'json-formatter', options: { indent: '2' } },
+        ],
+      },
+    ]);
+    expect(storage.rawValues()).not.toContain(SAMPLE_CONTENT);
+  });
+
+  it('caps saved pipelines at 20 and ignores corrupt JSON', () => {
+    const storage = new FakeStorage();
+    const store = createStore(storage);
+
+    const many = Array.from({ length: 25 }, (_, i) => ({
+      id: `p-${i}`,
+      name: `Recipe ${i}`,
+      steps: [{ toolId: 'json-formatter', options: {} }],
+    }));
+    store.savePipelines(many);
+    expect(store.loadPipelines()).toHaveLength(20);
+
+    storage.setItem('devnook.pipelines', '{corrupt');
+    expect(store.loadPipelines()).toEqual([]);
+  });
+});

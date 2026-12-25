@@ -1364,6 +1364,36 @@ export const TOOLS: RegistryEntry[] = [
     load: () => import('../tools/markdown-formatter'),
   },
   {
+    kind: 'text',
+    id: 'x509-inspector',
+    name: 'X.509 / SSL Cert Inspector',
+    category: 'Encode & inspect',
+    description:
+      'Decode PEM/DER X.509 certificates and CSRs locally: subject, issuer, SANs, validity, and SHA-256 fingerprint.',
+    keywords: ['x509', 'ssl', 'tls', 'certificate', 'pem', 'csr', 'asn1', 'san', 'fingerprint'],
+    load: () => import('../tools/x509-inspector'),
+  },
+  {
+    kind: 'text',
+    id: 'json-to-code',
+    name: 'JSON → Zod / Go / Rust / Pydantic',
+    category: 'Format & convert',
+    description:
+      'Generate Zod schemas, Go structs, Rust Serde structs, or Python Pydantic models from JSON.',
+    keywords: ['json', 'zod', 'go', 'golang', 'rust', 'serde', 'pydantic', 'python', 'codegen', 'struct'],
+    load: () => import('../tools/json-to-code'),
+  },
+  {
+    kind: 'text',
+    id: 'css-layout-generator',
+    name: 'CSS Grid & Flexbox Playground',
+    category: 'Design',
+    description:
+      'Generate responsive CSS Grid or Flexbox layouts with alignment, gap, and live previewable HTML/CSS.',
+    keywords: ['css', 'grid', 'flexbox', 'layout', 'playground', 'responsive', 'columns'],
+    load: () => import('../tools/css-layout-generator'),
+  },
+  {
     kind: 'file',
     id: 'image-compressor',
     name: 'Image Compressor',

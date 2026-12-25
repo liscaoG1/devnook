@@ -2,10 +2,11 @@ import { groupByCategory, getCategoryMeta, type CategoryGroup } from './app/cate
 import { TOOLS, type RegistryEntry } from './app/registry';
 import { parseAppRoute, type AppRoute } from './app/routes';
 import { createSessionCache, type SessionLike } from './app/sessions';
-import { createStore } from './app/store';
+import { createStore, type PipelineStep } from './app/store';
 import { createToolLoader } from './app/toolLoader';
 import { createAppShell, type Theme } from './components/appShell';
 import { createIcon } from './components/icons';
+import { renderPipelinesView } from './components/pipelinesView';
 import { createSearchOverlay } from './components/searchOverlay';
 import type { SendTarget } from './components/shell';
 import { createCategoryCard, createToolCard } from './components/toolCard';
@@ -53,6 +54,8 @@ function boot(app: HTMLElement): void {
 
   // In-memory pipe buffer for "Send to…" tool chaining. Never touches URL or storage.
   let pendingPipe: { targetId: string; text: string } | null = null;
+  let sessionChain: PipelineStep[] = [];
+  let pendingPipelineDraft: PipelineStep[] | null = null;
   let textSendTargets: SendTarget[] | null = null;
   function getTextSendTargets(): SendTarget[] {
     if (!textSendTargets) {
@@ -72,9 +75,33 @@ function boot(app: HTMLElement): void {
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null;
 
-  function handleSendTo(targetId: string, text: string): void {
+  function handleSendTo(
+    sourceToolId: string,
+    targetId: string,
+    text: string,
+    sourceOptions?: Record<string, string | number | boolean>,
+  ): void {
+    const tail = sessionChain[sessionChain.length - 1];
+    if (!tail || tail.toolId !== sourceToolId) {
+      sessionChain.push({ toolId: sourceToolId, options: sourceOptions ?? {} });
+    }
+    sessionChain.push({ toolId: targetId, options: {} });
     pendingPipe = { targetId, text };
     window.location.hash = `#/${targetId}`;
+  }
+
+  function handleSavePipeline(
+    sourceToolId: string,
+    sourceOptions: Record<string, string | number | boolean>,
+  ): void {
+    const draft = [...sessionChain];
+    const tail = draft[draft.length - 1];
+    if (!tail || tail.toolId !== sourceToolId) {
+      draft.push({ toolId: sourceToolId, options: sourceOptions });
+    }
+    sessionChain = [];
+    pendingPipelineDraft = draft;
+    window.location.hash = '#/pipelines';
   }
 
   function prefetchEntry(entry: RegistryEntry): void {
@@ -908,7 +935,9 @@ function boot(app: HTMLElement): void {
           }
           const shellHandle = createToolShell(host, textModule, {
             sendTargets: getTextSendTargets(),
-            onSendTo: handleSendTo,
+            onSendTo: (targetId, text, optionsSnapshot) =>
+              handleSendTo(entry.id, targetId, text, optionsSnapshot),
+            onSavePipeline: handleSavePipeline,
             preferences: {
               getSplit: () => store.loadSplit(),
               saveSplit: (ratio) => store.saveSplit(ratio),
@@ -1049,6 +1078,21 @@ function boot(app: HTMLElement): void {
       renderAllTools();
     } else if (route.kind === 'favorites' || route.kind === 'recent') {
       renderListing(route.kind);
+    } else if (route.kind === 'pipelines') {
+      const draftSteps = pendingPipelineDraft ?? undefined;
+      pendingPipelineDraft = null;
+      renderPipelinesView(main, {
+        tools: TOOLS,
+        loadTool: async (id) => {
+          const target = TOOLS_BY_ID.get(id);
+          if (!target || target.kind !== 'text') return null;
+          const loaded = await toolLoader.load(target);
+          return (loaded.default as ToolModule) ?? null;
+        },
+        loadPipelines: () => store.loadPipelines(),
+        savePipelines: (pipelines) => store.savePipelines(pipelines),
+        draftSteps,
+      });
     } else if (route.kind === 'tool' && entry) {
       renderTool(entry, token);
     } else if (route.kind === 'tool') {
