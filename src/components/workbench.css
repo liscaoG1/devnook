@@ -61,6 +61,11 @@
   width: 16px;
   height: 16px;
   accent-color: var(--jk-accent);
+  transition: transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-option input[type='checkbox']:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .jk-toolbar {
@@ -90,6 +95,32 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes jk-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes jk-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -211,6 +242,11 @@
   font-size: 0.75rem;
   font-weight: 650;
   white-space: nowrap;
+  transition: transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-pane-tab:active {
+  transform: scale(0.96);
 }
 
 .jk-pane-tab:hover {
@@ -290,6 +326,10 @@
   display: none;
 }
 
+.jk-shell-mobile .jk-pane:not([hidden]) {
+  animation: jk-pane-in var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out) both;
+}
+
 .jk-output-pane {
   grid-area: output;
   background: var(--jk-code-bg);
@@ -342,8 +382,8 @@
     transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
 }
 
-.jk-highlight-toggle:active {
-  transform: scale(0.96);
+.jk-highlight-toggle:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .jk-highlight-toggle:hover {
@@ -469,7 +509,11 @@
 }
 
 .jk-output-actions button:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.97);
+}
+
+.jk-copy-button.is-copied {
+  animation: jk-pop-in var(--jk-dur-base, 160ms) var(--jk-ease-spring, cubic-bezier(0.34, 1.45, 0.64, 1)) backwards;
 }
 
 .jk-output-actions button:hover:not(:disabled) {
@@ -550,6 +594,11 @@
   text-align: left;
   font-size: 0.76rem;
   cursor: pointer;
+  transition: transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-send-item:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .jk-send-item:hover,
@@ -577,6 +626,7 @@
   padding: 10px 8px;
   color: var(--jk-muted);
   font-size: 0.76rem;
+  animation: jk-banner-in var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out) both;
 }
 
 .jk-shell-status {
@@ -617,6 +667,15 @@
   color: var(--jk-ink);
   font-size: 0.72rem;
   font-weight: 650;
+  transition: transform var(--jk-dur-fast, 110ms) var(--jk-ease-out, ease-out);
+}
+
+.jk-view-output:not([hidden]) {
+  animation: jk-pop-in var(--jk-dur-base, 160ms) var(--jk-ease-spring, cubic-bezier(0.34, 1.45, 0.64, 1)) backwards;
+}
+
+.jk-view-output:active {
+  transform: scale(0.96);
 }
 
 .jk-view-output:hover {
@@ -681,5 +740,38 @@
 
   .jk-textarea {
     padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jk-toolbar button,
+  .jk-split-separator,
+  .jk-highlight-toggle,
+  .jk-output-actions button,
+  .jk-send-item,
+  .jk-pane-tab,
+  .jk-view-output,
+  .jk-option input[type='checkbox'] {
+    transition: none;
+  }
+
+  .jk-copy-button.is-copied,
+  .jk-error-banner:not([hidden]),
+  .jk-warnings:not([hidden]),
+  .jk-send-menu:not([hidden]),
+  .jk-send-empty,
+  .jk-shell-mobile .jk-pane:not([hidden]),
+  .jk-view-output:not([hidden]) {
+    animation: none;
+  }
+
+  .jk-toolbar button:active:not(:disabled),
+  .jk-highlight-toggle:active:not(:disabled),
+  .jk-output-actions button:active:not(:disabled),
+  .jk-send-item:active:not(:disabled),
+  .jk-pane-tab:active,
+  .jk-view-output:active,
+  .jk-option input[type='checkbox']:active:not(:disabled) {
+    transform: none;
   }
 }

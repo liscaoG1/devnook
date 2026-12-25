@@ -12,6 +12,8 @@ import { createCategoryCard, createToolCard } from './components/toolCard';
 import type { FileToolModule } from './files/types';
 import type { ToolModule } from './tools/types';
 import './styles.css';
+import './styles/workbench-motion.css';
+import './styles/files-motion.css';
 
 const CATEGORY_GROUPS = groupByCategory(TOOLS);
 const TOOLS_BY_ID = new Map<string, RegistryEntry>(
@@ -107,6 +109,9 @@ function boot(app: HTMLElement): void {
   let currentRoute: AppRoute = { kind: 'home' };
   let homeBrowser: HTMLElement | null = null;
   let homeFavoritesSection: HTMLElement | null = null;
+  let lastRouteKey: string | null = null;
+  let routeEnterRaf: number | null = null;
+  let routeEnterTimer: ReturnType<typeof setTimeout> | undefined;
 
   function entriesFor(ids: string[]): RegistryEntry[] {
     return ids
@@ -390,6 +395,14 @@ function boot(app: HTMLElement): void {
       const phHeight = placeholder.offsetHeight;
       const aboveViewport = phRect.bottom <= 0;
       const section = render();
+      if (!reducedMotionQuery?.matches && !aboveViewport) {
+        section.classList.add('jk-section-enter');
+        const cleanup = (): void => {
+          section.classList.remove('jk-section-enter');
+        };
+        section.addEventListener('animationend', cleanup, { once: true });
+        setTimeout(cleanup, 220);
+      }
       placeholder.replaceWith(section);
       if (aboveViewport) {
         const delta = section.offsetHeight - phHeight;
@@ -860,9 +873,11 @@ function boot(app: HTMLElement): void {
     }
 
     mount.setAttribute('aria-busy', 'true');
+    let showedLoading = false;
     let loadingTimer: ReturnType<typeof setTimeout> | undefined;
     loadingTimer = setTimeout(() => {
       if (token !== renderToken || mount.childElementCount > 0) return;
+      showedLoading = true;
       const loading = element('p', 'jk-loading', 'Loading tool…');
       loading.setAttribute('role', 'status');
       mount.appendChild(loading);
@@ -941,6 +956,19 @@ function boot(app: HTMLElement): void {
           },
         };
         sessions.add(session);
+        if (
+          !reducedMotionQuery?.matches &&
+          (showedLoading ||
+            (!main.classList.contains('jk-route-enter') &&
+              routeEnterRaf === null))
+        ) {
+          host.classList.add('jk-tool-session-enter');
+          const cleanup = (): void => {
+            host.classList.remove('jk-tool-session-enter');
+          };
+          host.addEventListener('animationend', cleanup, { once: true });
+          setTimeout(cleanup, 220);
+        }
         mount.replaceChildren(host);
         mount.setAttribute('aria-busy', 'false');
         if (pendingPipe && pendingPipe.targetId === entry.id) {
@@ -969,10 +997,6 @@ function boot(app: HTMLElement): void {
       }
     })();
   }
-
-  let lastRouteKey: string | null = null;
-  let routeEnterRaf: number | null = null;
-  let routeEnterTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Purely decorative enter transition: the DOM commit above is synchronous,
   // so focus, input and tool switching are never delayed. Reduced-motion

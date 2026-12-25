@@ -758,6 +758,7 @@ export function createToolShell(
       clearTimeout(copyResetTimer);
       copyResetTimer = undefined;
     }
+    copyButton.classList.remove('is-copied');
     copyLabel.textContent = 'Copy';
   }
 
@@ -1036,10 +1037,12 @@ export function createToolShell(
 
   function markCopied(): void {
     if (destroyed) return;
+    copyButton.classList.add('is-copied');
     copyLabel.textContent = 'Copied';
     if (copyResetTimer !== undefined) clearTimeout(copyResetTimer);
     copyResetTimer = setTimeout(() => {
       copyResetTimer = undefined;
+      copyButton.classList.remove('is-copied');
       copyLabel.textContent = 'Copy';
     }, 1500);
   }

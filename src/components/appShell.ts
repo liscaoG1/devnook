@@ -280,8 +280,37 @@ export function createAppShell(
   const localPill = element('span', 'jk-local-pill', 'Local');
   localPill.title = 'Everything runs in this browser';
 
+  const reducedMotionQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+
+  const triggerSwitchPulse = (
+    button: HTMLButtonElement,
+    timerRef: { id: ReturnType<typeof setTimeout> | undefined },
+  ): void => {
+    if (reducedMotionQuery?.matches) return;
+    if (timerRef.id !== undefined) clearTimeout(timerRef.id);
+    button.classList.remove('is-switching');
+    const activate = (): void => {
+      button.classList.add('is-switching');
+      timerRef.id = setTimeout(() => {
+        button.classList.remove('is-switching');
+        timerRef.id = undefined;
+      }, 220);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(activate);
+    } else {
+      activate();
+    }
+  };
+
   const themeButton = element('button', 'jk-theme-button');
   themeButton.type = 'button';
+  const themePulseTimer: { id: ReturnType<typeof setTimeout> | undefined } = {
+    id: undefined,
+  };
   let theme = options.initialTheme;
   const darkQuery =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -322,6 +351,7 @@ export function createAppShell(
     theme = THEMES[(index + 1) % THEMES.length];
     applyTheme();
     syncThemeButton();
+    triggerSwitchPulse(themeButton, themePulseTimer);
     options.onThemeChange?.(theme);
   });
   applyTheme();
@@ -331,6 +361,9 @@ export function createAppShell(
   let density = options.initialDensity === 'compact' ? 'compact' : 'comfortable';
   const densityButton = element('button', 'jk-density-button');
   densityButton.type = 'button';
+  const densityPulseTimer: { id: ReturnType<typeof setTimeout> | undefined } = {
+    id: undefined,
+  };
   const applyDensity = (): void => {
     container.classList.toggle('jk-density-compact', density === 'compact');
     densityButton.setAttribute('aria-pressed', String(density === 'compact'));
@@ -344,6 +377,7 @@ export function createAppShell(
   densityButton.addEventListener('click', () => {
     density = density === 'compact' ? 'comfortable' : 'compact';
     applyDensity();
+    triggerSwitchPulse(densityButton, densityPulseTimer);
     options.onDensityChange?.(density);
   });
   applyDensity();
@@ -396,10 +430,6 @@ export function createAppShell(
   backTop.setAttribute('aria-label', 'Back to top');
   backTop.title = 'Back to top';
   backTop.appendChild(createIcon('arrow-up', 18));
-  const reducedMotionQuery =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
   backTop.addEventListener('click', () => {
     const reduced = reducedMotionQuery?.matches ?? false;
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
