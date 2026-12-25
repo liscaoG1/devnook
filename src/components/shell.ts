@@ -1,4 +1,5 @@
 import { sanitizeSvg } from '../files/svg';
+import { renderJsonTree } from './jsonTree';
 import {
   defaultOptions,
   type ToolModule,
@@ -776,18 +777,20 @@ export function createToolShell(
     'Output',
   );
 
-  // --- live output preview (HTML / Markdown / SVG) ----------------------------
+  // --- live output preview (HTML / Markdown / SVG / JSON Tree) ---------------
 
-  const previewKind: 'html' | 'markdown' | 'svg' | null =
-    tool.outputExtension === '.svg' || tool.id === 'svg-optimizer'
-      ? 'svg'
-      : tool.outputExtension === '.html' ||
-          tool.id === 'markdown-to-html' ||
-          tool.id === 'css-layout-generator'
-        ? 'html'
-        : tool.outputExtension === '.md' || tool.id === 'html-to-markdown'
-          ? 'markdown'
-          : null;
+  const previewKind: 'html' | 'markdown' | 'svg' | 'json-tree' | null =
+    tool.id === 'json-formatter'
+      ? 'json-tree'
+      : tool.outputExtension === '.svg' || tool.id === 'svg-optimizer'
+        ? 'svg'
+        : tool.outputExtension === '.html' ||
+            tool.id === 'markdown-to-html' ||
+            tool.id === 'css-layout-generator'
+          ? 'html'
+          : tool.outputExtension === '.md' || tool.id === 'html-to-markdown'
+            ? 'markdown'
+            : null;
 
   let previewEnabled = false;
   let previewSeq = 0;
@@ -826,6 +829,12 @@ export function createToolShell(
 
     previewSeq += 1;
     const mySeq = previewSeq;
+
+    if (previewKind === 'json-tree') {
+      revokePreviewBlob();
+      renderJsonTree(previewHost, raw);
+      return;
+    }
 
     if (previewKind === 'html') {
       revokePreviewBlob();
@@ -880,7 +889,10 @@ export function createToolShell(
     previewButton.className = 'jk-preview-toggle';
     previewButton.setAttribute('aria-pressed', 'false');
     previewButton.title = 'Toggle live output preview';
-    previewButton.append(createIcon('eye', 14), document.createTextNode('Preview'));
+    previewButton.append(
+      createIcon('eye', 14),
+      document.createTextNode(previewKind === 'json-tree' ? 'Tree' : 'Preview'),
+    );
     previewButton.addEventListener(
       'click',
       () => {

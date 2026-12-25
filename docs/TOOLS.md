@@ -1,19 +1,19 @@
-# Tool Catalogue (162 tools)
+# Tool Catalogue (165 tools)
 
 Every tool runs locally in your browser with zero uploads, accounts, or tracking. Text tools support line-number gutters, resizable split panes, mobile pane tabs, sandboxed live output previews for HTML/Markdown/SVG, and in-memory "Send to…" chaining (plus `#/pipelines` saved recipes); supported code tools also include lazy-loaded CodeMirror 6 syntax highlighting.
 
 | Category | Count | Mode |
 | --- | ---: | --- |
-| [Format & convert](#format-convert) | 33 | Text workbench |
+| [Format & convert](#format-convert) | 34 | Text workbench |
 | [Encode & inspect](#encode-inspect) | 23 | Text workbench |
-| [Test & compare](#test-compare) | 9 | Text workbench |
+| [Test & compare](#test-compare) | 11 | Text + interactive workbench |
 | [Generate](#generate) | 15 | Text workbench |
 | [Calculators](#calculators) | 30 | Text workbench |
 | [Text](#text) | 16 | Text workbench |
 | [Design](#design) | 24 | Text workbench |
 | [Files & assets](#files-assets) | 12 | Local file workbench |
 
-## Format & convert (33)
+## Format & convert (34)
 
 | Tool | Route | Description |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Column Merger** | `#/csv-merge-columns` | Merge several CSV columns into one joined column. |
 | **SQL IN Clause Generator** | `#/sql-in-clause` | Turn a list of values (one per line) into SQL IN clauses, optionally chunked. |
 | **JSON → Zod / Go / Rust / Pydantic** | `#/json-to-code` | Generate Zod schemas, Go structs, Rust Serde structs, or Python Pydantic models from JSON. |
+| **JS / TS Formatter & Minifier** | `#/js-formatter` | Format JavaScript and TypeScript with Prettier locally, or minify and strip comments/console logs. |
 
 ## Encode & inspect (23)
 
@@ -79,7 +80,7 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Hash & HMAC Generator** | `#/hash-generator` | Generate SHA-1/SHA-256/SHA-384/SHA-512 hashes and HMACs locally. |
 | **X.509 / SSL Cert Inspector** | `#/x509-inspector` | Decode PEM/DER X.509 certificates and CSRs locally: subject, issuer, SANs, validity, and SHA-256 fingerprint. |
 
-## Test & compare (9)
+## Test & compare (11)
 
 | Tool | Route | Description |
 | --- | --- | --- |
@@ -92,6 +93,8 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Regex Pattern Library** | `#/regex-library` | Look up ready-made regular expressions for common formats such as email and UUID. |
 | **Regex Tester** | `#/regex-tester` | Test regular expressions against text, with capture groups and a replace preview. |
 | **Diff Checker** | `#/diff-checker` | Show a line-by-line diff of two texts, with a JSON-aware mode. |
+| **CSS & XPath Selector Tester** | `#/selector-tester` | Test CSS selectors and XPath queries against HTML or XML markup locally with match extraction. |
+| **KeyboardEvent & Shortcut Inspector** | `#/keyboard-inspector` | Inspect live KeyboardEvent properties (key, code, location, modifiers), OS shortcut conflicts, and copyable TS guards. |
 
 ## Generate (15)
 

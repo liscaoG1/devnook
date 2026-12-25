@@ -314,5 +314,26 @@ describe('tool module', () => {
     expect(byKey.get('sortKeys')?.kind).toBe('checkbox');
     expect(byKey.get('mode')?.kind).toBe('select');
     expect(byKey.get('indent')).toMatchObject({ kind: 'number', default: 2 });
+    expect(byKey.get('repair')?.kind).toBe('checkbox');
+  });
+
+  it('auto-repairs malformed JSON when repair is enabled', () => {
+    const messy = `{
+      // comment
+      user: 'alice',
+      active: True,
+      deleted: None,
+      tags: ['dev', 'ts',],
+    `;
+    const result = formatJson(messy, { repair: true, indent: 2 });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(JSON.parse(result.output)).toEqual({
+      user: 'alice',
+      active: true,
+      deleted: null,
+      tags: ['dev', 'ts'],
+    });
+    expect(result.warnings?.[0]).toContain('Auto-repaired JSON');
   });
 });

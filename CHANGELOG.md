@@ -3,6 +3,15 @@
 All notable changes to DevNook are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- **JSON Auto-Repair + Interactive Tree Preview:** `json-formatter` can repair malformed JSON (comments, single quotes, unquoted keys, trailing commas, Python/JS literals, unclosed brackets) and render a collapsible Tree view with 1-click JSONPath (`$.a.b[0]`) and JS (`data.a.b[0]`) copy chips.
+- **JS / TS Formatter & Minifier (`#/js-formatter`):** Lazy-loaded Prettier formatting for JavaScript/JSX and TypeScript/TSX, plus local minification with optional comment and `console.*` stripping.
+- **CSS & XPath Selector Tester (`#/selector-tester`):** Test CSS selectors and XPath queries against HTML/XML locally with matched HTML/XML, text, or attribute extraction.
+- **KeyboardEvent & Shortcut Inspector (`#/keyboard-inspector`):** Live capture pad showing `key`, `code`, `location`, modifiers, OS/browser shortcut conflict hints, and copyable TypeScript `keydown` guard snippets.
+- **Offline PWA:** Bumped service worker cache to `devnook-v7` (165 tools total).
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

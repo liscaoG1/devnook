@@ -154,6 +154,8 @@ const SPEC_IDS = [
   'x509-inspector',
   'json-to-code',
   'css-layout-generator',
+  'selector-tester',
+  'js-formatter',
   'image-compressor',
   'image-converter',
   'image-resizer',
@@ -166,6 +168,7 @@ const SPEC_IDS = [
   'file-checksum',
   'file-inspector',
   'zip-toolkit',
+  'keyboard-inspector',
 ];
 
 
@@ -173,13 +176,13 @@ const SPEC_IDS = [
 // must load a module whose metadata matches the entry. This fails loudly if
 // a later tool task replaces a stub with mismatched id/name/category/keywords.
 describe('registry conformance', () => {
-  it('contains exactly the 150 text tools plus the appended file tools, in registry order', () => {
+  it('contains exactly the 152 text tools plus the appended file tools, in registry order', () => {
     expect(TOOLS.map((tool) => tool.id)).toEqual(SPEC_IDS);
   });
 
-  it('marks the original 150 entries as text tools and appended entries as file tools', () => {
-    expect(TOOLS.slice(0, 150).every((entry) => entry.kind === 'text')).toBe(true);
-    expect(TOOLS.slice(150).every((entry) => entry.kind === 'file')).toBe(true);
+  it('marks the original 152 entries as text tools and appended entries as file tools', () => {
+    expect(TOOLS.slice(0, 152).every((entry) => entry.kind === 'text')).toBe(true);
+    expect(TOOLS.slice(152).every((entry) => entry.kind === 'file')).toBe(true);
   });
 
   for (const entry of TOOLS) {

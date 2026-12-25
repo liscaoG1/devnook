@@ -14,7 +14,7 @@
  *
  * Bump CACHE_NAME when changing the shell/manifest so old entries are purged.
  */
-const CACHE_NAME = 'devnook-v6';
+const CACHE_NAME = 'devnook-v7';
 const CORE_ASSETS = [
   './',
   './index.html',

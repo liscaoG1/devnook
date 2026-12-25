@@ -58,9 +58,9 @@ describe('groupByCategory', () => {
   test('groups all tools in category order with counts', () => {
     const groups = groupByCategory(TOOLS);
     expect(groups.map((g) => [g.meta.name, g.tools.length])).toEqual([
-      ['Format & convert', 33],
+      ['Format & convert', 34],
       ['Encode & inspect', 23],
-      ['Test & compare', 9],
+      ['Test & compare', 11],
       ['Generate', 15],
       ['Calculators', 30],
       ['Text', 16],
@@ -105,6 +105,7 @@ describe('groupByCategory', () => {
       'csv-merge-columns',
       'sql-in-clause',
       'json-to-code',
+      'js-formatter',
     ]);
   });
 });
