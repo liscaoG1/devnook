@@ -172,6 +172,9 @@ export const TOOL_ICON_MAP: Record<string, IconName> = {
   'x509-inspector': 'shield',
   'json-to-code': 'code',
   'css-layout-generator': 'grid',
+  'selector-tester': 'search',
+  'js-formatter': 'code',
+  'keyboard-inspector': 'terminal',
 
   // Files & assets
   'image-compressor': 'minimize',

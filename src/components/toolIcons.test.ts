@@ -11,7 +11,7 @@ describe('toolIcons', () => {
   });
 
   test('every registered tool resolves to a valid icon path', () => {
-    expect(TOOLS.length).toBe(162);
+    expect(TOOLS.length).toBe(165);
     for (const entry of TOOLS) {
       const iconName = getToolIcon(entry);
       expect(typeof iconName).toBe('string');

@@ -239,6 +239,8 @@ describe('searchTools against the real registry', () => {
       'x509-inspector',
       'json-to-code',
       'css-layout-generator',
+      'selector-tester',
+      'js-formatter',
       'image-compressor',
       'image-converter',
       'image-resizer',
@@ -251,6 +253,7 @@ describe('searchTools against the real registry', () => {
       'file-checksum',
       'file-inspector',
       'zip-toolkit',
+      'keyboard-inspector',
     ]);
 
   });

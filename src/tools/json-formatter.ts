@@ -192,18 +192,217 @@ function toErrorResult(input: string, err: unknown): TransformResult {
   return { status: 'error', error: { message, line, column } };
 }
 
+/**
+ * Best-effort local repair for malformed JSON commonly pasted from JS/Python
+ * logs or config files: comments, single-quoted strings, unquoted keys,
+ * Python/JS literals (`True`, `False`, `None`, `undefined`), trailing commas,
+ * and unclosed brackets.
+ */
+export function repairJson(input: string): { repaired: string; fixes: string[] } {
+  const fixes = new Set<string>();
+  const out: string[] = [];
+  const stack: string[] = [];
+  let i = 0;
+
+  function skipWs(pos: number): number {
+    let p = pos;
+    while (p < input.length && /\s/.test(input[p])) p += 1;
+    return p;
+  }
+
+  while (i < input.length) {
+    const ch = input[i];
+
+    // Line comment //
+    if (ch === '/' && input[i + 1] === '/') {
+      fixes.add('stripped comments');
+      i += 2;
+      while (i < input.length && input[i] !== '\n') i += 1;
+      continue;
+    }
+
+    // Block comment /* ... */
+    if (ch === '/' && input[i + 1] === '*') {
+      fixes.add('stripped comments');
+      i += 2;
+      while (i < input.length && !(input[i] === '*' && input[i + 1] === '/')) {
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+
+    // Double-quoted string
+    if (ch === '"') {
+      out.push('"');
+      i += 1;
+      while (i < input.length) {
+        const c = input[i];
+        if (c === '\\') {
+          out.push(c, input[i + 1] ?? '');
+          i += 2;
+          continue;
+        }
+        if (c === '"') {
+          out.push('"');
+          i += 1;
+          break;
+        }
+        if (c === '\n') {
+          out.push('\\n');
+          i += 1;
+          continue;
+        }
+        out.push(c);
+        i += 1;
+      }
+      continue;
+    }
+
+    // Single-quoted string -> double-quoted
+    if (ch === "'") {
+      fixes.add('converted single quotes');
+      out.push('"');
+      i += 1;
+      while (i < input.length) {
+        const c = input[i];
+        if (c === '\\') {
+          const next = input[i + 1] ?? '';
+          if (next === "'") out.push("'");
+          else out.push('\\', next);
+          i += 2;
+          continue;
+        }
+        if (c === "'") {
+          out.push('"');
+          i += 1;
+          break;
+        }
+        if (c === '"') {
+          out.push('\\"');
+          i += 1;
+          continue;
+        }
+        if (c === '\n') {
+          out.push('\\n');
+          i += 1;
+          continue;
+        }
+        out.push(c);
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '{' || ch === '[') {
+      stack.push(ch === '{' ? '}' : ']');
+      out.push(ch);
+      i += 1;
+      continue;
+    }
+
+    if (ch === '}' || ch === ']') {
+      // Remove trailing comma immediately before } or ]
+      let back = out.length - 1;
+      while (back >= 0 && /\s/.test(out[back])) back -= 1;
+      if (back >= 0 && out[back] === ',') {
+        out.splice(back, 1);
+        fixes.add('removed trailing commas');
+      }
+      if (stack.length > 0 && stack[stack.length - 1] === ch) {
+        stack.pop();
+      }
+      out.push(ch);
+      i += 1;
+      continue;
+    }
+
+    // Identifiers: unquoted keys or True/False/None/undefined
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = i + 1;
+      while (end < input.length && /[A-Za-z0-9_$-]/.test(input[end])) {
+        end += 1;
+      }
+      const word = input.slice(i, end);
+      const afterWs = skipWs(end);
+      if (input[afterWs] === ':') {
+        fixes.add('quoted unquoted keys');
+        out.push(JSON.stringify(word));
+        i = end;
+        continue;
+      }
+      if (word === 'True') {
+        fixes.add('normalized Python/JS literals');
+        out.push('true');
+        i = end;
+        continue;
+      }
+      if (word === 'False') {
+        fixes.add('normalized Python/JS literals');
+        out.push('false');
+        i = end;
+        continue;
+      }
+      if (word === 'None' || word === 'undefined') {
+        fixes.add('normalized Python/JS literals');
+        out.push('null');
+        i = end;
+        continue;
+      }
+      out.push(word);
+      i = end;
+      continue;
+    }
+
+    out.push(ch);
+    i += 1;
+  }
+
+  if (stack.length > 0) {
+    fixes.add('closed unclosed brackets');
+    while (stack.length > 0) {
+      let back = out.length - 1;
+      while (back >= 0 && /\s/.test(out[back])) back -= 1;
+      if (back >= 0 && out[back] === ',') {
+        out.splice(back, 1);
+        fixes.add('removed trailing commas');
+      }
+      out.push(stack.pop()!);
+    }
+  }
+
+  return { repaired: out.join(''), fixes: [...fixes] };
+}
+
 export function formatJson(
   input: string,
   options: ToolOptions = {},
 ): TransformResult {
+  const tryRepair = options.repair === true || options.repair === 'true';
+  let source = input;
+  let repairFixes: string[] = [];
+
   let parsed: unknown;
   try {
-    parsed = JSON.parse(input);
+    parsed = JSON.parse(source);
   } catch (err) {
-    return toErrorResult(input, err);
+    if (!tryRepair) {
+      return toErrorResult(input, err);
+    }
+    const { repaired, fixes } = repairJson(input);
+    source = repaired;
+    repairFixes = fixes;
+    try {
+      parsed = JSON.parse(source);
+    } catch (repairErr) {
+      return toErrorResult(input, repairErr);
+    }
   }
 
-  const warnings = scanWarnings(input);
+  const warnings = scanWarnings(source);
+  if (repairFixes.length > 0) {
+    warnings.unshift(`Auto-repaired JSON (${repairFixes.join(', ')}).`);
+  }
   const sortKeys =
     options.sortKeys === true || options.sortKeys === 'true';
   const value = sortKeys ? sortJsonValue(parsed) : parsed;
@@ -259,6 +458,12 @@ const tool: ToolModule = {
       label: 'Indent',
       kind: 'number',
       default: 2,
+    },
+    {
+      key: 'repair',
+      label: 'Repair malformed JSON',
+      kind: 'checkbox',
+      default: false,
     },
   ],
   transform: (input, options) => formatJson(input, options),

@@ -1394,6 +1394,26 @@ export const TOOLS: RegistryEntry[] = [
     load: () => import('../tools/css-layout-generator'),
   },
   {
+    kind: 'text',
+    id: 'selector-tester',
+    name: 'CSS & XPath Selector Tester',
+    category: 'Test & compare',
+    description:
+      'Test CSS selectors and XPath queries against HTML or XML markup locally with match extraction.',
+    keywords: ['css', 'xpath', 'selector', 'dom', 'html', 'xml', 'query', 'scrape'],
+    load: () => import('../tools/selector-tester'),
+  },
+  {
+    kind: 'text',
+    id: 'js-formatter',
+    name: 'JS / TS Formatter & Minifier',
+    category: 'Format & convert',
+    description:
+      'Format JavaScript and TypeScript with Prettier locally, or minify and strip comments/console logs.',
+    keywords: ['javascript', 'typescript', 'js', 'ts', 'prettier', 'formatter', 'minify'],
+    load: () => import('../tools/js-formatter'),
+  },
+  {
     kind: 'file',
     id: 'image-compressor',
     name: 'Image Compressor',
@@ -1603,5 +1623,16 @@ export const TOOLS: RegistryEntry[] = [
     inputDescription:
       'Create up to 100 entries / 200 MB; open ZIP up to 200 MB / 1,000 entries.',
     load: () => import('../files/tools/zip-toolkit'),
+  },
+  {
+    kind: 'file',
+    id: 'keyboard-inspector',
+    name: 'KeyboardEvent & Shortcut Inspector',
+    category: 'Test & compare',
+    description:
+      'Inspect live KeyboardEvent properties (key, code, location, modifiers), OS shortcut conflicts, and copyable TS guards.',
+    keywords: ['keyboard', 'keycode', 'code', 'event', 'shortcut', 'hotkey', 'keydown'],
+    inputDescription: 'Click the capture pad and press any key or shortcut — runs locally in memory.',
+    load: () => import('../files/tools/keyboard-inspector'),
   },
 ];

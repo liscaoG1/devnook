@@ -4,16 +4,16 @@
 
 # DevNook
 
-**162 fast, private developer tools that run 100% in your browser.**  
+**165 fast, private developer tools that run 100% in your browser.**  
 No accounts. No uploads. No analytics. Works offline as a PWA.
 
 [![CI](https://github.com/liscaoG1/devnook/actions/workflows/ci.yml/badge.svg)](https://github.com/liscaoG1/devnook/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-26231e.svg?style=flat)](./LICENSE)
-[![Tools](https://img.shields.io/badge/tools-162-1f5c32.svg?style=flat)](./docs/TOOLS.md)
+[![Tools](https://img.shields.io/badge/tools-165-1f5c32.svg?style=flat)](./docs/TOOLS.md)
 [![Offline PWA](https://img.shields.io/badge/PWA-offline%20ready-36437d.svg?style=flat)](./docs/ARCHITECTURE.md#offline-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-594e33.svg?style=flat)](./.nvmrc)
 
-**[Live Demo](https://liscaoG1.github.io/devnook/)** · **[All 162 Tools](./docs/TOOLS.md)** · **[Privacy Model](./docs/PRIVACY.md)** · **[Architecture](./docs/ARCHITECTURE.md)** · **[Contributing](./CONTRIBUTING.md)**
+**[Live Demo](https://liscaoG1.github.io/devnook/)** · **[All 165 Tools](./docs/TOOLS.md)** · **[Privacy Model](./docs/PRIVACY.md)** · **[Architecture](./docs/ARCHITECTURE.md)** · **[Contributing](./CONTRIBUTING.md)**
 
 </div>
 
@@ -23,7 +23,7 @@ No accounts. No uploads. No analytics. Works offline as a PWA.
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/home-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="./docs/assets/home-light.png" />
-    <img src="./docs/assets/home-light.png" alt="DevNook home screen with 162 developer tools across 8 categories" width="100%" />
+    <img src="./docs/assets/home-light.png" alt="DevNook home screen with 165 developer tools across 8 categories" width="100%" />
   </picture>
 </p>
 
@@ -32,7 +32,7 @@ No accounts. No uploads. No analytics. Works offline as a PWA.
 Stop pasting tokens, configs, HAR captures, or images into random ad-filled websites. DevNook is a single static web app designed to live in a pinned tab or offline PWA:
 
 - **100% local & auditable** — Zero backend, zero uploads, zero telemetry, zero third-party requests. Verify the entire privacy boundary with 3 `grep` commands.
-- **162 utilities across 8 categories** — Everyday text transforms alongside 12 developer-focused local file tools (HAR Analyzer, Source Map Explorer, ZIP Toolkit, SVG → PNG, Image Metadata, Checksum Verifier, and more).
+- **165 utilities across 8 categories** — Everyday text transforms alongside 12 developer-focused local file tools (HAR Analyzer, Source Map Explorer, ZIP Toolkit, SVG → PNG, Image Metadata, Checksum Verifier, and more).
 - **Built like a real workbench** — Scroll-synced line numbers on every text pane, optional lazy-loaded CodeMirror 6 syntax highlighting (`JSON`, `HTML`, `CSS`, `XML`, `SQL`, `JS/TS`, `Markdown`, `YAML`) with folding & `⌘F`, sandboxed Live Output Preview for HTML/Markdown/SVG, resizable split panes, mobile tabs, and instant `⌘K` search.
 - **In-memory tool chaining & Saved Pipelines** — Pipe any text tool's output straight into another with **Send to…**, or save reusable multi-step recipes under `#/pipelines` (tool IDs & options only, JSON import/export) without ever storing user payloads.
 - **Safe on large or untrusted input** — Dedicated Web Worker for Regex Tester with timeout protection against catastrophic backtracking, linear-space Myers diff up to 50,000 lines, local HS/RS/PS/ES JWT verification via WebCrypto, SVG sanitisation, and strict image/ZIP/HAR guards.
@@ -42,16 +42,16 @@ Stop pasting tokens, configs, HAR captures, or images into random ad-filled webs
 
 | Category | Tools | Highlights |
 | --- | ---: | --- |
-| **Format & convert** | 33 | JSON/YAML/TOML/INI/SQL/HTML/CSS/XML Formatters, JSON → Zod/Go/Rust/Pydantic/TS, CSV Suite |
+| **Format & convert** | 34 | JSON Formatter (Auto-Repair + Tree), Prettier JS/TS Formatter, YAML/TOML/SQL/HTML/CSS/XML, JSON → Zod/Go/Rust/Pydantic |
 | **Encode & inspect** | 23 | JWT Inspector (HS/RS/PS/ES), X.509/SSL & CSR Inspector, Hash & HMAC, Base64, TOTP |
-| **Test & compare** | 9 | Worker-isolated Regex Tester, Myers Diff (50k lines), JSON Diff, JSON Path, Semver |
+| **Test & compare** | 11 | Worker-isolated Regex Tester, Myers Diff (50k lines), CSS & XPath Selector Tester, KeyboardEvent Inspector |
 | **Generate** | 15 | cURL Converter, HTTP Code Generator, UUID/NanoID, Passwords, Mock Data, QR Codes |
 | **Calculators** | 30 | Cron Explainer, IP/Subnet/CIDR/IPv6, Chmod, Number Base, Units, Timezones, Stats |
 | **Text** | 16 | Markdown ⇄ HTML, TOC & Link Extractors, Line Tools, Text Redactor, Analyzer |
 | **Design** | 24 | CSS Grid & Flexbox Playground, Contrast Checker, Gradients, SVG Optimizer, Barcodes |
 | **Files & assets** | 12 | HAR Analyzer, Source Map Explorer, ZIP Toolkit, Image Batch Suite, Checksum, Favicons |
 
-**[Browse the complete 162-tool index →](./docs/TOOLS.md)**
+**[Browse the complete 165-tool index →](./docs/TOOLS.md)**
 
 ## Screenshots
 
@@ -133,7 +133,7 @@ Read the full boundary, `localStorage` key table, and security limits in **[`doc
 
 | Doc | Contents |
 | --- | --- |
-| [`docs/TOOLS.md`](./docs/TOOLS.md) | Complete index of all 162 tools across 8 categories |
+| [`docs/TOOLS.md`](./docs/TOOLS.md) | Complete index of all 165 tools across 8 categories |
 | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | App shell, lazy loading, workers, LRU sessions, service worker, adding tools |
 | [`docs/PRIVACY.md`](./docs/PRIVACY.md) | Threat model, storage keys, auditable checks, input caps & guards |
 
