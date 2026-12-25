@@ -168,6 +168,11 @@ export const TOOL_ICON_MAP: Record<string, IconName> = {
   'wifi-qr': 'qr',
   'vcard-qr': 'qr',
 
+  // Feature Pack v2
+  'x509-inspector': 'shield',
+  'json-to-code': 'code',
+  'css-layout-generator': 'grid',
+
   // Files & assets
   'image-compressor': 'minimize',
   'image-converter': 'swap',

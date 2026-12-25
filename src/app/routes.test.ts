@@ -12,6 +12,7 @@ describe('parseAppRoute', () => {
     ['#/all-tools', 'all-tools'],
     ['#/favorites', 'favorites'],
     ['#/recent', 'recent'],
+    ['#/pipelines', 'pipelines'],
   ] as const)('resolves %s as the %s view', (hash, kind) => {
     expect(parseAppRoute(hash, ids)).toEqual({ kind });
   });

@@ -3,6 +3,17 @@
 All notable changes to DevNook are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-25
+
+### Added
+- **Saved Pipelines (`#/pipelines`):** Build, save (up to 20 recipes under `devnook.pipelines`, tool IDs and options only), import/export JSON, and run multi-step local tool chains with collapsible per-step trace and error-halting; save any active **Send to…** chain directly via **Save as pipeline…**.
+- **Sandboxed Live Output Preview:** Toggle live preview in the output pane for HTML, Markdown, and SVG tools (`<iframe sandbox="">` with no scripts/same-origin for HTML & Markdown; sanitised `blob:` `<img>` for SVG).
+- **3 new local developer tools (162 total):**
+  - **X.509 / SSL Cert Inspector** (`#/x509-inspector`): ASN.1/DER/PEM certificate and CSR parser with SANs, validity, and WebCrypto SHA-256 fingerprint.
+  - **JSON → Zod / Go / Rust / Pydantic** (`#/json-to-code`): Multi-target schema/struct generator.
+  - **CSS Grid & Flexbox Playground** (`#/css-layout-generator`): Interactive layout generator with previewable HTML/CSS.
+- **Offline PWA:** Bumped service worker cache to `devnook-v6`.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

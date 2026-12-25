@@ -12,10 +12,11 @@ const THEME_LABELS: Record<Theme, string> = {
   dark: 'Dark',
 };
 
-const VIEW_LABELS: Record<'all-tools' | 'favorites' | 'recent', string> = {
+const VIEW_LABELS: Record<'all-tools' | 'favorites' | 'recent' | 'pipelines', string> = {
   'all-tools': 'All tools',
   favorites: 'Favorites',
   recent: 'Recent',
+  pipelines: 'Pipelines',
 };
 
 export interface AppShell {
@@ -134,7 +135,7 @@ export function createAppShell(
   const sideNav = element('nav', 'jk-side-nav');
   sideNav.setAttribute('aria-label', 'Primary');
   const primaryItems: Array<{
-    route: 'home' | 'all-tools' | 'favorites' | 'recent';
+    route: 'home' | 'all-tools' | 'favorites' | 'recent' | 'pipelines';
     label: string;
     icon: IconName;
   }> = [
@@ -142,6 +143,7 @@ export function createAppShell(
     { route: 'all-tools', label: 'All tools', icon: 'grid' },
     { route: 'favorites', label: 'Favorites', icon: 'star' },
     { route: 'recent', label: 'Recent', icon: 'clock' },
+    { route: 'pipelines', label: 'Pipelines', icon: 'git-branch' },
   ];
   const sideLinks: HTMLAnchorElement[] = [];
   for (const item of primaryItems) {
@@ -503,7 +505,8 @@ export function createAppShell(
       route.kind === 'home' ||
       route.kind === 'all-tools' ||
       route.kind === 'favorites' ||
-      route.kind === 'recent'
+      route.kind === 'recent' ||
+      route.kind === 'pipelines'
         ? route.kind
         : null;
     if (routeKey) {

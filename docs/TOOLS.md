@@ -1,19 +1,19 @@
-# Tool Catalogue (159 tools)
+# Tool Catalogue (162 tools)
 
-Every tool runs locally in your browser with zero uploads, accounts, or tracking. Text tools support line-number gutters, resizable split panes, mobile pane tabs, and in-memory "Send to…" chaining; supported code tools also include lazy-loaded CodeMirror 6 syntax highlighting.
+Every tool runs locally in your browser with zero uploads, accounts, or tracking. Text tools support line-number gutters, resizable split panes, mobile pane tabs, sandboxed live output previews for HTML/Markdown/SVG, and in-memory "Send to…" chaining (plus `#/pipelines` saved recipes); supported code tools also include lazy-loaded CodeMirror 6 syntax highlighting.
 
 | Category | Count | Mode |
 | --- | ---: | --- |
-| [Format & convert](#format-convert) | 32 | Text workbench |
-| [Encode & inspect](#encode-inspect) | 22 | Text workbench |
+| [Format & convert](#format-convert) | 33 | Text workbench |
+| [Encode & inspect](#encode-inspect) | 23 | Text workbench |
 | [Test & compare](#test-compare) | 9 | Text workbench |
 | [Generate](#generate) | 15 | Text workbench |
 | [Calculators](#calculators) | 30 | Text workbench |
 | [Text](#text) | 16 | Text workbench |
-| [Design](#design) | 23 | Text workbench |
+| [Design](#design) | 24 | Text workbench |
 | [Files & assets](#files-assets) | 12 | Local file workbench |
 
-## Format & convert (32)
+## Format & convert (33)
 
 | Tool | Route | Description |
 | --- | --- | --- |
@@ -49,8 +49,9 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Column Splitter** | `#/csv-split-column` | Split one CSV column on a delimiter into suffixed columns. |
 | **Column Merger** | `#/csv-merge-columns` | Merge several CSV columns into one joined column. |
 | **SQL IN Clause Generator** | `#/sql-in-clause` | Turn a list of values (one per line) into SQL IN clauses, optionally chunked. |
+| **JSON → Zod / Go / Rust / Pydantic** | `#/json-to-code` | Generate Zod schemas, Go structs, Rust Serde structs, or Python Pydantic models from JSON. |
 
-## Encode & inspect (22)
+## Encode & inspect (23)
 
 | Tool | Route | Description |
 | --- | --- | --- |
@@ -76,6 +77,7 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **JWT Inspector** | `#/jwt-inspector` | Decode and inspect a JWT's header and claims. Decoded is not trusted. |
 | **HTML Entity Encoder/Decoder** | `#/html-entities` | Encode characters as HTML entities or decode entities back to text. |
 | **Hash & HMAC Generator** | `#/hash-generator` | Generate SHA-1/SHA-256/SHA-384/SHA-512 hashes and HMACs locally. |
+| **X.509 / SSL Cert Inspector** | `#/x509-inspector` | Decode PEM/DER X.509 certificates and CSRs locally: subject, issuer, SANs, validity, and SHA-256 fingerprint. |
 
 ## Test & compare (9)
 
@@ -167,7 +169,7 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Markdown Link Extractor** | `#/markdown-links` | Extract inline links, images, and reference definitions from Markdown. |
 | **Markdown Formatter** | `#/markdown-formatter` | Normalise Markdown: heading spacing, bullets, blank lines, trailing space. |
 
-## Design (23)
+## Design (24)
 
 | Tool | Route | Description |
 | --- | --- | --- |
@@ -194,6 +196,7 @@ Every tool runs locally in your browser with zero uploads, accounts, or tracking
 | **Barcode Generator** | `#/barcode-generator` | Generate a barcode as SVG: EAN-13, UPC-A, or Code 128-B. |
 | **Wi-Fi QR Code** | `#/wifi-qr` | Generate a QR code that joins a Wi-Fi network (WPA/WEP/open). |
 | **Contact QR Code (vCard)** | `#/vcard-qr` | Generate a QR code holding a vCard 3.0 contact. |
+| **CSS Grid & Flexbox Playground** | `#/css-layout-generator` | Generate responsive CSS Grid or Flexbox layouts with alignment, gap, and live previewable HTML/CSS. |
 
 ## Files & assets (12)
 
